@@ -17,7 +17,7 @@
 ### Production Stakeholder Board
 - **Repo:** `https://github.com/birria-corp/Production-Stakeholder-Board`
 - **Live URL:** `https://birria-corp.github.io/Production-Stakeholder-Board`
-- **Current version:** v4.0
+- **Current version:** v4.1
 - **Files:** `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-32.png`, `version.json`, `README.md`, `CONTEXT.md`
 - **Stack:** Single-file HTML, React 18 via Babel standalone, localStorage, PWA
 
@@ -27,13 +27,15 @@
 - Active items drag-to-reorder; click row body opens drawer; due date badge (📅) inline
 - Bucket columns: In Progress / Up Next / On Horizon; click card anywhere to open drawer
 - Card In Backlog: blue dot right of priority badge; checkbox in drawer
-- Card drawer: title, bucket, priority, owner combo, due date, tag chips, progress slider (In Progress only), current status summary, append-only change log
-- Copy for Slack: groups active stack by bucket (🟠🟡🔵🟣), bracket priority labels [High], due date if set, header: 📋 Priority Stack - as of M/D/YY
+- Card drawer: title, bucket, priority, owner, due date, tag chips, current status summary, Jira cards list, append-only change log (there is no progress slider)
+- Jira progress: each ask holds `jira` cards (type spike or feature, parentKey, stage, blocked, cancelled). TO-DO tag until a Spike is linked. Item percent = average stage fill of all counted cards (To Do 0, In Progress 20, Ready for QA 40, Ready for PO 60, Ready for Prod 80, Done 100). Cancelled excluded. Only spikes = striped "Scoping" bar. Card total text: "N cards (X spikes, Y features)". Blocked keeps pre-block stage, red marker. Drawer rows show per-card bars, spikes with features indented.
+- Update from folder: 📁 Update modal. File System Access API (Chrome/Edge), folder handle in IndexedDB `psb-sync`. Writes `board-latest.json`, reads `update-*.json`, preview then Apply, idempotent by `updateId`, merge by item id and card key. Fallback: Apply update file (file picker). Planned folder: `Issues\_psb-sync`.
+- Since last meeting: Marvin writes `sinceSummary` per ask and `boardSummary` in the update file; stored in `meta`; cleared by Complete Meeting, which also saves `meetingSnapshot`.
+- Copy for Slack: groups active stack by bucket (🟠🟡🔵🟣), bracket priority labels [High], due date if set, progress percent and card total (or TO-DO), header: 📋 Priority Stack - as of M/D/YY
 - Meeting panel: attendee list, date, notes, Complete Meeting copies summary + clears completed
 - Cloud sync: Google sign-in via Firebase Auth (signInWithPopup); Firestore sync for sb_v3 + sb_meeting; conflict prompt on login
 - Topbar: 📋 Copy for Slack | ☁ Sign in (signed out) / email + ☁ Sync + Sign out (signed in) | ⚙ Settings
 - Settings modal: font scaling (A-/A+), version/update check, Export, Import
-- Auto-export JSON if no export in last 4 days
 - SW: network-first for index.html/version.json, cache-first for assets, GET-only filter
 
 ---
@@ -41,7 +43,7 @@
 ## Key Technical Decisions
 
 ### localStorage Keys
-- `sb_v3` — main items data (synced to Firestore)
+- `sb_v3` — `{items, meta}` (synced to Firestore); `meta` = lastMeetingAt, meetingSnapshot, appliedUpdateIds, sinceSummary, sinceAt, boardSummary
 - `sb_meeting` — meeting panel state (synced to Firestore)
 - `sb_fontsize` — font preference (local only, never synced)
 
@@ -79,6 +81,8 @@
 - Firebase Auth requires Firebase Hosting to be deployed on the project — `/__/firebase/init.json` must resolve
 - `signInWithRedirect` fails on GitHub Pages due to COOP + IndexedDB — always use `signInWithPopup` on desktop
 - `type="module"` scope: all functions used by HTML onclick must be explicitly assigned to `window` inside the module
+- A raw `>` or `}` in JSX text fails to compile; write `{' -> '}` or use words
+- Stale `PSB-README.md` and `PSB-CONTEXT.md` are duplicates and safe to delete
 
 ---
 
@@ -86,6 +90,7 @@
 
 | Version | Changes |
 |---------|---------|
+| v4.1 | Jira cards, TO-DO tag, overall and per-card progress bars, card totals; Update from folder; since-last-meeting text; Slack copy shows progress; meeting state lifted (cloud sync reload fix); SW network-first for page loads; stray script tag removed; docs corrected |
 | v4.0 | Extend font size steps — add 135%, 146%, 158% |
 | v3.10 | Fix Settings modal overlay CSS class mismatch (font buttons now work) |
 | v3.9 | Fix _reloadAppState to reload meeting state after cloud sync |

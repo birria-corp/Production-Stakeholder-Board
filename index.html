@@ -89,7 +89,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-</script>
 
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -253,6 +252,48 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 .meet-date-input{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:5px 8px;font-size:0.76rem;font-family:inherit;width:100%;margin-bottom:8px}
 .meet-date-input:focus{outline:none;border-color:var(--accent)}
 
+/* PROGRESS + JIRA CARDS */
+.pbar{height:6px;background:var(--surface3);border:1px solid var(--border);border-radius:4px;position:relative;overflow:hidden;width:100%}
+.pbar-fill{position:absolute;left:0;top:0;bottom:0;background-image:linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e);background-repeat:no-repeat}
+.pbar-scope{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#5b7cf6 0,#5b7cf6 6px,#3d5ee0 6px,#3d5ee0 12px);opacity:.8}
+.pbar-tick{position:absolute;top:0;bottom:0;width:1px;background:var(--border2);opacity:.9}
+.pbar-card{height:8px}
+.iprog{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.iprog-bar{width:70px;display:inline-block}
+.prog-label{font-size:0.66rem;font-weight:800;color:var(--text)}
+.prog-sub{font-size:0.62rem;color:var(--muted);white-space:nowrap}
+.iprog-full{margin-top:7px}
+.iprog-label{font-size:0.66rem;color:var(--muted);margin-top:3px}
+.iprog-label b{color:var(--text)}
+.todo-pill{font-size:0.62rem;font-weight:800;letter-spacing:0.05em;color:#f472b6;background:rgba(244,114,182,.12);border:1px solid rgba(244,114,182,.35);border-radius:4px;padding:1px 6px;flex-shrink:0;display:inline-block}
+.blocked-pill{font-size:0.6rem;font-weight:800;color:#ef4444;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:4px;padding:0 5px}
+.dprog{margin-bottom:14px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px}
+.epic-line{font-size:0.68rem;color:var(--muted);margin-top:6px}
+.epic-line a,.jkey{color:var(--accent);text-decoration:none;font-weight:700}
+.epic-line a:hover,.jkey:hover{text-decoration:underline}
+.jrow{border:1px solid var(--border);background:var(--surface2);border-radius:6px;padding:7px 9px;margin-bottom:6px}
+.jrow-top{display:flex;align-items:center;gap:6px}
+.jkey{font-size:0.74rem}
+.jtype{font-size:0.6rem;font-weight:700;color:var(--muted);background:var(--surface3);border:1px solid var(--border);border-radius:3px;padding:0 5px}
+.jsum{font-size:0.7rem;color:var(--muted);margin:3px 0 5px;line-height:1.4}
+.jrow-bot{display:flex;align-items:center;gap:8px;margin-top:5px}
+.jrow-bot select{background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.66rem;font-family:inherit;padding:2px 4px;flex-shrink:0}
+.jchk{font-size:0.62rem;color:var(--muted);display:inline-flex;align-items:center;gap:3px;cursor:pointer;flex-shrink:0}
+.jadd{display:flex;gap:6px;margin-top:8px}
+.jadd input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:5px 8px;font-size:0.74rem;font-family:inherit}
+.jadd select{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:5px 6px;font-size:0.72rem;font-family:inherit}
+.since-box{margin:10px 0;padding:9px 11px;border:1px solid rgba(91,124,246,.4);background:rgba(91,124,246,.07);border-radius:6px}
+.since-hd{font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-bottom:4px}
+.since-tx{font-size:0.76rem;line-height:1.5;white-space:pre-wrap}
+.bcard-since{font-size:0.68rem;color:var(--accent);margin-top:5px;line-height:1.4}
+.bsum{background:var(--surface);border:1px solid rgba(91,124,246,.4);border-radius:var(--radius);margin-bottom:18px;overflow:hidden}
+.bsum-hd{display:flex;justify-content:space-between;padding:8px 14px;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);background:rgba(91,124,246,.07);cursor:pointer}
+.bsum-tx{padding:10px 14px;font-size:0.8rem;line-height:1.55;white-space:pre-wrap}
+.sync-badge{background:var(--accent);color:#fff;border-radius:10px;font-size:0.6rem;padding:0 6px;font-weight:800}
+.sync-item{border:1px solid var(--border);border-radius:6px;padding:9px 11px;margin-bottom:8px;background:var(--surface2)}
+.sync-line{font-size:0.72rem;line-height:1.5}
+.sync-card{font-size:0.68rem;color:var(--muted);margin-left:12px}
+
 /* TOAST */
 .toast{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);background:var(--completed);color:#0d1a0d;font-size:0.75rem;font-weight:700;padding:7px 16px;border-radius:20px;z-index:500;white-space:nowrap;pointer-events:none;transition:opacity .3s}
 .toast.hide{opacity:0}
@@ -271,7 +312,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -296,6 +337,131 @@ const uid   = () => Math.random().toString(36).slice(2,10);
 const today = () => new Date().toISOString().split('T')[0];
 const now   = () => new Date().toISOString();
 
+// ── JIRA / PROGRESS HELPERS (BEGIN) ───────────────────────────────────────
+const JIRA_BASE = 'https://vuconfluence.atlassian.net/browse/';
+// Stage fill per Jira card: 6 equal steps. Jira "Done" = deployed.
+const STAGES = [
+  { key:'to-do',          label:'To Do',          fill:0   },
+  { key:'in-progress',    label:'In Progress',    fill:20  },
+  { key:'ready-for-qa',   label:'Ready for QA',   fill:40  },
+  { key:'ready-for-po',   label:'Ready for PO',   fill:60  },
+  { key:'ready-for-prod', label:'Ready for Prod', fill:80  },
+  { key:'deployed',       label:'Done',           fill:100 },
+];
+const STAGE_MAP = Object.fromEntries(STAGES.map(s=>[s.key,s]));
+const jiraUrl = k => JIRA_BASE + k;
+const parseJiraKey = s => { const m = String(s||'').toUpperCase().match(/[A-Z][A-Z0-9]+-\d+/); return m ? m[0] : null; };
+const stageFill = c => (STAGE_MAP[c.stage] || STAGES[0]).fill;
+const isActiveSec = it => ACTIVE_SECTIONS.some(s=>s.key===it.section);
+const plural = (n,w) => n+' '+w+(n===1?'':'s');
+
+// Overall progress for one board item. Equal weight per counted card (spikes + features).
+// Cancelled cards are excluded. null = no spike linked (TO-DO). scoping = spike(s) but no feature cards yet.
+const progressOf = it => {
+  const cards   = (it.jira||[]).filter(c=>!c.cancelled);
+  const spikes  = cards.filter(c=>c.type==='spike');
+  const feats   = cards.filter(c=>c.type!=='spike');
+  if (!spikes.length) return null;
+  const base = { total:cards.length, spikes:spikes.length, feats:feats.length };
+  if (!feats.length) return { ...base, scoping:true, pct:null };
+  const sum = cards.reduce((s,c)=>s+stageFill(c),0);
+  return { ...base, scoping:false, pct:Math.round(sum/cards.length) };
+};
+const cardTotalText = p => plural(p.total,'card')+' ('+plural(p.spikes,'spike')+', '+plural(p.feats,'feature')+')';
+const pctText = p => !p ? 'TO-DO' : (p.scoping ? 'Scoping' : p.pct+'%');
+const isTodoItem = it => isActiveSec(it) && !(it.jira||[]).some(c=>c.type==='spike' && !c.cancelled);
+
+const DEFAULT_META = { lastMeetingAt:null, meetingSnapshot:{}, appliedUpdateIds:[], sinceSummary:{}, sinceAt:'', boardSummary:'' };
+const defaultMeeting = () => ({ date:today(), selected:[], attendees:[], notes:'' });
+const loadMeeting = () => { try { const r=localStorage.getItem('sb_meeting'); return r ? JSON.parse(r) : defaultMeeting(); } catch(_) { return defaultMeeting(); } };
+
+// Merge one update file (written by Marvin) into the board. Never replaces; idempotent by updateId.
+const applyUpdate = (items, meta, upd, updId) => {
+  const report = { perItem:[], skipped:[] };
+  const known = new Set(items.map(i=>i.id));
+  (upd.items||[]).forEach(u=>{ if (!known.has(u.id)) report.skipped.push(u.title||u.id); });
+  const stamp = upd.generatedAt || today();
+  const nextItems = items.map(it=>{
+    const u = (upd.items||[]).find(x=>x.id===it.id);
+    if (!u) return it;
+    const before = progressOf(it);
+    const jira = [...(it.jira||[])];
+    const cardChanges = [];
+    (u.jiraUpsert||[]).forEach(c=>{
+      const idx = jira.findIndex(x=>x.key===c.key);
+      const old = idx>=0 ? jira[idx] : null;
+      const card = {
+        key:c.key, url:c.url||jiraUrl(c.key), summary:c.summary||(old?old.summary:''),
+        type:c.type==='spike'?'spike':'feature', parentKey:c.parentKey||null,
+        stage: STAGE_MAP[c.stage] ? c.stage : 'to-do',
+        statusRaw:c.statusRaw||'', blocked:!!c.blocked, cancelled:!!c.cancelled, updatedAt:stamp,
+      };
+      // Blocked is a marker: keep the stage the card had before it was blocked.
+      if (card.blocked && old) card.stage = old.stage;
+      if (!old) {
+        jira.push(card);
+        cardChanges.push((card.type==='spike'?'+ spike ':'+ ')+card.key+' ('+STAGE_MAP[card.stage].label+(card.blocked?', Blocked':'')+')');
+      } else {
+        const diff = old.stage!==card.stage || !!old.blocked!==card.blocked || !!old.cancelled!==card.cancelled || (old.parentKey||null)!==card.parentKey;
+        jira[idx] = { ...old, ...card };
+        if (diff) cardChanges.push(card.key+': '+STAGE_MAP[old.stage].label+' -> '+STAGE_MAP[card.stage].label+(card.blocked?' (Blocked)':'')+(card.cancelled?' (Cancelled)':''));
+      }
+    });
+    const log = [...(it.log||[])];
+    if (u.logAppend) log.push({ date:stamp, text:u.logAppend });
+    const next = { ...it, jira, epicKey:u.epicKey||it.epicKey||'', log, updatedAt:today() };
+    const after = progressOf(next);
+    report.perItem.push({ id:it.id, title:it.title, before:pctText(before), after:pctText(after), total:after?cardTotalText(after):'', cards:cardChanges, since:!!u.sinceSummary });
+    return next;
+  });
+  const sinceSummary = { ...(meta.sinceSummary||{}) };
+  (upd.items||[]).forEach(u=>{ if (u.sinceSummary && known.has(u.id)) sinceSummary[u.id] = u.sinceSummary; });
+  const nextMeta = {
+    ...meta,
+    appliedUpdateIds:[...(meta.appliedUpdateIds||[]), updId],
+    sinceSummary,
+    sinceAt: (upd.boardSummary || Object.keys(sinceSummary).length) ? stamp : (meta.sinceAt||''),
+    boardSummary: upd.boardSummary || meta.boardSummary || '',
+  };
+  return { items:nextItems, meta:nextMeta, report };
+};
+
+// Local folder sync (File System Access API, Chrome/Edge). Handle is kept in IndexedDB.
+const idb = {
+  open: () => new Promise((res,rej)=>{ const r=indexedDB.open('psb-sync',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }),
+  get: async k => { const db=await idb.open(); return new Promise((res,rej)=>{ const q=db.transaction('kv','readonly').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); },
+  set: async (k,v) => { const db=await idb.open(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); },
+};
+const dirPerm = async (h, ask) => {
+  try {
+    const o = { mode:'readwrite' };
+    if ((await h.queryPermission(o))==='granted') return true;
+    if (ask && (await h.requestPermission(o))==='granted') return true;
+  } catch(_) {}
+  return false;
+};
+const writeSnapshotFile = async (h, payload) => {
+  const fh = await h.getFileHandle('board-latest.json', { create:true });
+  const w  = await fh.createWritable();
+  await w.write(JSON.stringify(payload, null, 2));
+  await w.close();
+};
+const scanUpdateFiles = async h => {
+  const out = [];
+  const iter = h.entries();
+  while (true) {
+    const n = await iter.next();
+    if (n.done) break;
+    const name = n.value[0], handle = n.value[1];
+    if (handle.kind==='file' && /^update-.*\.json$/i.test(name)) {
+      try { const f = await handle.getFile(); out.push({ name, data:JSON.parse(await f.text()) }); }
+      catch(e) { out.push({ name, error:e.message }); }
+    }
+  }
+  return out.sort((a,b)=>a.name.localeCompare(b.name));
+};
+// ── JIRA / PROGRESS HELPERS (END) ─────────────────────────────────────────
+
 // ── PERSISTENCE ───────────────────────────────────────────────────────────
 const load = () => { try { const r=localStorage.getItem(LS); return r?JSON.parse(r):null; } catch(_){return null;} };
 const persist = s => { try { localStorage.setItem(LS,JSON.stringify(s)); } catch(_){} };
@@ -303,7 +469,7 @@ const persist = s => { try { localStorage.setItem(LS,JSON.stringify(s)); } catch
 // ── HELPERS ───────────────────────────────────────────────────────────────
 const blankItem = (section='newstuff') => ({
   id:uid(), title:'', section, priority:'Medium',
-  summary:'', tags:[], owner:'', dueDate:'', log:[], cardInBacklog:false,
+  summary:'', tags:[], owner:'', dueDate:'', log:[], cardInBacklog:false, jira:[], epicKey:'',
   createdAt:today(), updatedAt:today(), completedAt:null,
   pendingMeetingClose:false,
 });
@@ -313,19 +479,24 @@ const stackItems = items =>
   items.filter(i => ACTIVE_SECTIONS.find(s=>s.key===i.section) || (i.section==='completed' && i.pendingMeetingClose));
 
 // Build clipboard summary
-const buildSummary = (items, meeting) => {
+const buildSummary = (items, meeting, meta) => {
   const lines = [];
   lines.push('STAKEHOLDER PRIORITY STACK');
   const attendeeList = (meeting.selected||[]).join(', ');
   lines.push('Meeting: '+(meeting.date||today())+(attendeeList?' · '+attendeeList:''));
   lines.push('');
-  const stack = items.filter(i=>i.stackRank!=null).sort((a,b)=>a.stackRank-b.stackRank);
+  if (meta && meta.boardSummary) { lines.push('Since last meeting: '+meta.boardSummary); lines.push(''); }
+  const stack = stackItems(items).filter(i=>i.section!=='completed').sort((a,b)=>(a.stackRank??999)-(b.stackRank??999));
   if (stack.length) {
     lines.push('── PRIORITY ORDER ──');
     stack.forEach((item,i)=>{
       const sec = SEC_MAP[item.section];
-      lines.push((i+1)+'. ['+item.priority+'] '+item.title+' ('+sec.label+')');
+      const pg = progressOf(item);
+      const prog = isTodoItem(item) ? ' - TO-DO' : (pg ? ' - '+pctText(pg)+' ('+plural(pg.total,'card')+')' : '');
+      lines.push((i+1)+'. ['+item.priority+'] '+item.title+' ('+sec.label+')'+prog);
       if (item.summary) lines.push('   '+item.summary);
+      const sn = meta && meta.sinceSummary && meta.sinceSummary[item.id];
+      if (sn) lines.push('   Since last meeting: '+sn);
     });
     lines.push('');
   }
@@ -363,7 +534,9 @@ const buildSlackCopy = (items) => {
     group.forEach((item) => {
       const rank = stack.indexOf(item) + 1;
       const due = item.dueDate ? ` 📅 ${item.dueDate}` : '';
-      lines.push(`${rank}. ${item.title} [${item.priority}]${due}`);
+      const pg = progressOf(item);
+      const tail = isTodoItem(item) ? ' · TO-DO' : (pg ? ` · ${pctText(pg)} (${plural(pg.total,'card')})` : '');
+      lines.push(`${rank}. ${item.title} [${item.priority}]${due}${tail}`);
     });
     lines.push('');
   });
@@ -372,7 +545,120 @@ const buildSlackCopy = (items) => {
 };
 
 // ── DRAWER ────────────────────────────────────────────────────────────────
-function ItemDrawer({item, onClose, onSave, onDelete, onArchive}) {
+function ProgBar({pct, scoping}) {
+  return (
+    <div className="pbar">
+      {scoping
+        ? <div className="pbar-scope"/>
+        : (pct>0 ? <div className="pbar-fill" style={{width:pct+'%', backgroundSize:(10000/pct)+'% 100%'}}/> : null)}
+    </div>
+  );
+}
+
+function CardBar({c}) {
+  const fill = stageFill(c);
+  return (
+    <div className="pbar pbar-card" title={(STAGE_MAP[c.stage]||STAGES[0]).label+' ('+fill+'%)'}>
+      {fill>0 ? <div className="pbar-fill" style={{width:fill+'%', backgroundSize:(10000/fill)+'% 100%'}}/> : null}
+      {[20,40,60,80].map(t=><span key={t} className="pbar-tick" style={{left:t+'%'}}/>)}
+    </div>
+  );
+}
+
+function ItemProgress({item, full}) {
+  if (isTodoItem(item)) return <span className="todo-pill" title="No Spike card linked yet">TO-DO</span>;
+  const p = progressOf(item);
+  if (!p) return null;
+  const label = pctText(p);
+  const total = cardTotalText(p);
+  if (full) {
+    return (
+      <div className="iprog-full">
+        <ProgBar pct={p.pct||0} scoping={p.scoping}/>
+        <div className="iprog-label"><b>{label}</b> · {total}</div>
+      </div>
+    );
+  }
+  return (
+    <span className="iprog" title={label+' · '+total}>
+      <span className="iprog-bar"><ProgBar pct={p.pct||0} scoping={p.scoping}/></span>
+      <b className="prog-label">{label}</b>
+      <span className="prog-sub">{total}</span>
+    </span>
+  );
+}
+
+function JiraSection({f, set}) {
+  const cards = f.jira||[];
+  const [key, setKey]   = React.useState('');
+  const [type, setType] = React.useState(cards.some(c=>c.type==='spike') ? 'feature' : 'spike');
+  const spikes  = cards.filter(c=>c.type==='spike');
+  const kids    = s => cards.filter(c=>c.type!=='spike' && c.parentKey===s.key);
+  const orphans = cards.filter(c=>c.type!=='spike' && !spikes.some(s=>s.key===c.parentKey));
+
+  const add = () => {
+    const k = parseJiraKey(key);
+    if (!k) return;
+    if (!cards.some(c=>c.key===k)) {
+      set('jira',[...cards,{
+        key:k, url:jiraUrl(k), summary:'', type,
+        parentKey: type==='feature' && spikes[0] ? spikes[0].key : null,
+        stage:'to-do', statusRaw:'Added manually', blocked:false, cancelled:false, updatedAt:today(),
+      }]);
+    }
+    setKey('');
+  };
+  const upd = (k,patch) => set('jira', cards.map(c=>c.key===k?{...c,...patch}:c));
+  const del = k => set('jira', cards.filter(c=>c.key!==k));
+
+  const row = (c, indent) => (
+    <div className="jrow" key={c.key} style={{marginLeft:indent?16:0, opacity:c.cancelled?0.5:1}}>
+      <div className="jrow-top">
+        <a className="jkey" href={c.url||jiraUrl(c.key)} target="_blank" rel="noopener noreferrer">{c.key}</a>
+        <span className="jtype">{c.type==='spike'?'Spike':'Feature'}</span>
+        {c.blocked && <span className="blocked-pill">Blocked</span>}
+        {c.cancelled && <span className="jtype">Cancelled</span>}
+        <span style={{flex:1}}/>
+        <button className="btn btn-xs" title="Remove link" onClick={()=>del(c.key)}>✕</button>
+      </div>
+      {c.summary && <div className="jsum">{c.summary}</div>}
+      <div className="jrow-bot">
+        <CardBar c={c}/>
+        <select value={c.stage} onChange={e=>upd(c.key,{stage:e.target.value})}>
+          {STAGES.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}
+        </select>
+      </div>
+      <div className="jrow-bot" style={{marginTop:3}}>
+        <label className="jchk"><input type="checkbox" checked={!!c.blocked} onChange={e=>upd(c.key,{blocked:e.target.checked})}/>Blocked</label>
+        <label className="jchk"><input type="checkbox" checked={!!c.cancelled} onChange={e=>upd(c.key,{cancelled:e.target.checked})}/>Cancelled</label>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div style={{fontSize:'0.63rem',fontWeight:800,textTransform:'uppercase',letterSpacing:'0.08em',color:'var(--muted)',marginBottom:8}}>Jira Cards</div>
+      {cards.length===0 && <div style={{fontSize:'0.73rem',color:'var(--muted)',marginBottom:8}}>No Jira cards linked yet. Add the Spike card first.</div>}
+      {spikes.map(s=>(
+        <React.Fragment key={s.key}>
+          {row(s,false)}
+          {kids(s).map(c=>row(c,true))}
+        </React.Fragment>
+      ))}
+      {orphans.map(c=>row(c,false))}
+      <div className="jadd">
+        <input value={key} onChange={e=>setKey(e.target.value)} placeholder="JSL-12345 or Jira link" onKeyDown={e=>{if(e.key==='Enter')add();}}/>
+        <select value={type} onChange={e=>setType(e.target.value)}>
+          <option value="spike">Spike</option>
+          <option value="feature">Feature</option>
+        </select>
+        <button className="btn btn-sm" onClick={add}>Add</button>
+      </div>
+    </div>
+  );
+}
+
+function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
   const isNew = !item.id || item._isNew;
   const [f, setF] = React.useState({...item, tags:(item.tags||[]).join(', ')});
   const [newLog, setNewLog] = React.useState('');
@@ -412,6 +698,29 @@ function ItemDrawer({item, onClose, onSave, onDelete, onArchive}) {
           <button className="btn btn-icon" onClick={onClose}>✕</button>
         </div>
         <div className="drawer-bd">
+          {(()=>{
+            const p = progressOf(f);
+            const td = isTodoItem(f);
+            if (!td && !p && !f.epicKey) return null;
+            return (
+              <div className="dprog">
+                {td && <span className="todo-pill">TO-DO</span>}
+                {!td && p && (
+                  <>
+                    <ProgBar pct={p.pct||0} scoping={p.scoping}/>
+                    <div className="iprog-label"><b>{pctText(p)}</b> · {cardTotalText(p)}</div>
+                  </>
+                )}
+                {f.epicKey && <div className="epic-line">Epic: <a href={jiraUrl(f.epicKey)} target="_blank" rel="noopener noreferrer">{f.epicKey}</a></div>}
+              </div>
+            );
+          })()}
+          {meta && meta.sinceSummary && meta.sinceSummary[f.id] && (
+            <div className="since-box">
+              <div className="since-hd">Since last meeting{meta.sinceAt ? ' · as of '+meta.sinceAt : ''}</div>
+              <div className="since-tx">{meta.sinceSummary[f.id]}</div>
+            </div>
+          )}
           <div className="field">
             <label>Title *</label>
             <input value={f.title} onChange={e=>set('title',e.target.value)} autoFocus placeholder="Describe the ask"/>
@@ -452,6 +761,9 @@ function ItemDrawer({item, onClose, onSave, onDelete, onArchive}) {
             <input type="checkbox" id="cardInBacklog" checked={!!f.cardInBacklog} onChange={e=>set('cardInBacklog',e.target.checked)} style={{width:14,height:14,accentColor:'#3b82f6',cursor:'pointer'}}/>
             <label htmlFor="cardInBacklog" style={{cursor:'pointer',marginBottom:0}}>Card In Backlog</label>
           </div>
+
+          <hr className="div"/>
+          <JiraSection f={f} set={set}/>
 
           <hr className="div"/>
           <div style={{fontSize:'0.63rem',fontWeight:800,textTransform:'uppercase',letterSpacing:'0.08em',color:'var(--muted)',marginBottom:8}}>Change Log</div>
@@ -568,6 +880,7 @@ function PriorityStack({items, setItems, onOpen}) {
             <div className="prow-body" onClick={()=>onOpen(item)} style={{cursor:'pointer'}}>
               <span className="prow-title">{item.title||<em style={{color:'var(--muted)'}}>Untitled</em>}</span>
               {item.dueDate && <span className="tag" style={{flexShrink:0}}>📅 {item.dueDate}</span>}
+              <ItemProgress item={item}/>
               <span className={'prow-sec '+sec.badgeCls}>{sec.label}</span>
               <span className={'prow-pri pri-'+item.priority}>{item.priority}</span>
               {item.cardInBacklog && <span title="Card In Backlog" style={{width:8,height:8,borderRadius:'50%',background:'#3b82f6',flexShrink:0,display:'inline-block'}}/>}
@@ -604,7 +917,7 @@ function PriorityStack({items, setItems, onOpen}) {
 }
 
 // ── BUCKET COLUMNS ────────────────────────────────────────────────────────
-function BucketCols({items, setItems, onOpen}) {
+function BucketCols({items, setItems, onOpen, meta}) {
   const [dropCol, setDropCol] = React.useState(null);
 
   const colItems = key => items
@@ -639,6 +952,10 @@ function BucketCols({items, setItems, onOpen}) {
                       {item.cardInBacklog && <span title="Card In Backlog" style={{width:8,height:8,borderRadius:'50%',background:'#3b82f6',flexShrink:0,display:'inline-block'}}/>}
                     </div>
                     {item.summary && <div className="bcard-summary">{item.summary.length>80?item.summary.slice(0,80)+'…':item.summary}</div>}
+                    <ItemProgress item={item} full/>
+                    {meta && meta.sinceSummary && meta.sinceSummary[item.id] && (
+                      <div className="bcard-since">Since last meeting: {meta.sinceSummary[item.id].length>140?meta.sinceSummary[item.id].slice(0,140)+'…':meta.sinceSummary[item.id]}</div>
+                    )}
                     {(item.tags?.length>0||item.owner||item.dueDate) && (
                       <div className="bcard-footer">
                         {item.tags?.slice(0,2).map(t=><span key={t} className="tag">{t}</span>)}
@@ -686,16 +1003,9 @@ function CompletedSection({items, onOpen}) {
 }
 
 // ── MEETING PANEL ─────────────────────────────────────────────────────────
-function MeetingPanel({items, setItems, onCopy, onMeetingClose}) {
+function MeetingPanel({meeting, setMeeting, onMeetingClose}) {
   const [open, setOpen] = React.useState(false);
-  const [meeting, setMeeting] = React.useState(()=>{
-    try{const r=localStorage.getItem('sb_meeting'); return r?JSON.parse(r):{date:today(),selected:[],attendees:[],notes:''};}catch(_){return {date:today(),selected:[],attendees:[],notes:''};}
-  });
   const [newAttendee, setNewAttendee] = React.useState('');
-
-  React.useEffect(()=>{
-    try{localStorage.setItem('sb_meeting',JSON.stringify(meeting));}catch(_){}
-  },[meeting]);
 
   const setM = patch => setMeeting(m=>({...m,...patch}));
   const toggleAttendee = name => {
@@ -705,17 +1015,14 @@ function MeetingPanel({items, setItems, onCopy, onMeetingClose}) {
   const addAttendee = () => {
     if (!newAttendee.trim()) return;
     const name = newAttendee.trim();
-    if (!meeting.attendees.includes(name)) setM({attendees:[...meeting.attendees,name]});
+    if (!(meeting.attendees||[]).includes(name)) setM({attendees:[...(meeting.attendees||[]),name]});
     setNewAttendee('');
   };
   const removeAttendee = name => {
-    setM({attendees:meeting.attendees.filter(x=>x!==name), selected:(meeting.selected||[]).filter(x=>x!==name)});
+    setM({attendees:(meeting.attendees||[]).filter(x=>x!==name), selected:(meeting.selected||[]).filter(x=>x!==name)});
   };
 
   const handleClose = () => {
-    // Copy summary then clean up
-    const text = buildSummary(items, meeting);
-    navigator.clipboard.writeText(text).then(()=>{}).catch(()=>{});
     onMeetingClose(meeting);
     setOpen(false);
   };
@@ -871,6 +1178,86 @@ function ImportModal({onClose, onImport}) {
 }
 
 // ── APP ───────────────────────────────────────────────────────────────────
+// ── BOARD SUMMARY (Marvin's plain-language text since last meeting) ───────
+function BoardSummary({meta}) {
+  const [open, setOpen] = React.useState(true);
+  if (!meta || !meta.boardSummary) return null;
+  return (
+    <div className="bsum">
+      <div className="bsum-hd" onClick={()=>setOpen(o=>!o)}>
+        <span>Since last meeting{meta.sinceAt ? ' · as of '+meta.sinceAt : ''}</span>
+        <span>{open ? '▼' : '▶'}</span>
+      </div>
+      {open && <div className="bsum-tx">{meta.boardSummary}</div>}
+    </div>
+  );
+}
+
+// ── SYNC MODAL (OneDrive folder: snapshot out, update files in) ───────────
+function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoose, onNow, onApply, onPickFile, onClose}) {
+  const fileRef = React.useRef();
+  React.useEffect(()=>{
+    const h = e => { if(e.key==='Escape') onClose(); };
+    window.addEventListener('keydown',h);
+    return ()=>window.removeEventListener('keydown',h);
+  },[onClose]);
+  const onFile = e => {
+    [...e.target.files].forEach(file=>{
+      const r = new FileReader();
+      r.onload = ev => onPickFile(file.name, ev.target.result);
+      r.readAsText(file);
+    });
+    e.target.value = '';
+  };
+  const applicable = pending.filter(p=>!p.error);
+  return (
+    <div className="overlay-modal" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()} style={{maxWidth:560}}>
+        <div className="modal-title">Update from folder</div>
+        <div style={{fontSize:'0.76rem',color:'var(--muted)',marginBottom:10,lineHeight:1.5}}>
+          Folder: <b style={{color:'var(--text)'}}>{folderName || 'not connected'}</b>
+          {snapAt ? ' · snapshot written '+new Date(snapAt).toLocaleTimeString() : ''}
+        </div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}>
+          {hasFS && <button className="btn btn-sm" onClick={onChoose}>{folderName ? '📁 Change folder' : '📁 Choose folder'}</button>}
+          {hasFS && folderName && <button className="btn btn-sm btn-primary" onClick={onNow}>↻ Sync now</button>}
+          <input ref={fileRef} type="file" accept=".json,application/json" multiple onChange={onFile} style={{display:'none'}}/>
+          <button className="btn btn-sm" onClick={()=>fileRef.current.click()}>📂 Apply update file…</button>
+        </div>
+        {!hasFS && <div style={{fontSize:'0.72rem',color:'#eab308',marginBottom:10}}>This browser cannot link a folder. Use Chrome or Edge, or apply update files by hand.</div>}
+        {msg && <div style={{fontSize:'0.74rem',marginBottom:10}}>{msg}</div>}
+
+        {pending.length===0 && <div style={{fontSize:'0.76rem',color:'var(--muted)'}}>No new update files.</div>}
+        {pending.map(p=>{
+          if (p.error) return <div className="sync-item" key={p.name}><div className="sync-line" style={{color:'#ef4444'}}>{p.name}: {p.error}</div></div>;
+          const id = p.data.updateId || p.name;
+          let rep = null;
+          try { rep = applyUpdate(items, meta, p.data, id).report; } catch(e) { rep = { error:e.message }; }
+          return (
+            <div className="sync-item" key={p.name}>
+              <div className="sync-line"><b>{p.name}</b>{p.data.generatedAt ? ' · '+p.data.generatedAt : ''}{p.data.generatedBy ? ' · '+p.data.generatedBy : ''}</div>
+              {rep.error && <div className="sync-line" style={{color:'#ef4444'}}>{rep.error}</div>}
+              {!rep.error && rep.perItem.map(x=>(
+                <div key={x.id}>
+                  <div className="sync-line"><b>{x.title}</b>: {x.before}{' -> '}{x.after}{x.total ? ' · '+x.total : ''}{x.since ? ' · summary' : ''}</div>
+                  {x.cards.map((c,i)=><div className="sync-card" key={i}>{c}</div>)}
+                </div>
+              ))}
+              {!rep.error && rep.skipped.length>0 && <div className="sync-line" style={{color:'#eab308'}}>Not on board, skipped: {rep.skipped.join('; ')}</div>}
+              {p.data.boardSummary && <div className="sync-line" style={{color:'var(--accent)'}}>Includes board summary text</div>}
+              <div style={{marginTop:6}}><button className="btn btn-success btn-sm" onClick={()=>onApply([p.name])}>Apply</button></div>
+            </div>
+          );
+        })}
+        <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:12}}>
+          {applicable.length>1 && <button className="btn btn-success btn-sm" onClick={()=>onApply(applicable.map(p=>p.name))}>Apply all ({applicable.length})</button>}
+          <button className="btn btn-sm" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LS_FS_SB = 'sb_fontsize';
 const FS_STEPS_SB  = [75, 85, 92, 100, 108, 116, 125, 135, 146, 158];
 const FS_DEFAULT_SB = 3;
@@ -878,6 +1265,13 @@ const FS_DEFAULT_SB = 3;
 function App() {
   const stored = load();
   const [items,      setItems]      = React.useState(()=> stored?.items  || []);
+  const [meta,       setMeta]       = React.useState(()=> ({...DEFAULT_META, ...(stored?.meta || {})}));
+  const [meeting,    setMeeting]    = React.useState(loadMeeting);
+  const [showSync,   setShowSync]   = React.useState(false);
+  const [folderName, setFolderName] = React.useState('');
+  const [pending,    setPending]    = React.useState([]);
+  const [snapAt,     setSnapAt]     = React.useState('');
+  const [syncMsg,    setSyncMsg]    = React.useState('');
   const [drawer,     setDrawer]     = React.useState(null);
   const [toast,      setToast]      = React.useState(null);
   const [showImport,   setShowImport]   = React.useState(false);
@@ -905,7 +1299,8 @@ function App() {
     }));
   },[]);
 
-  React.useEffect(()=>{ persist({items}); },[items]);
+  React.useEffect(()=>{ persist({items, meta}); },[items, meta]);
+  React.useEffect(()=>{ try{localStorage.setItem('sb_meeting',JSON.stringify(meeting));}catch(_){} },[meeting]);
 
   React.useEffect(()=>{
     const handler = e => setAuthUser(e.detail || null);
@@ -922,10 +1317,88 @@ function App() {
     window._reloadAppState = () => {
       const s = load();
       if (s?.items) setItems(s.items);
+      if (s?.meta) setMeta({...DEFAULT_META, ...s.meta});
       const m = localStorage.getItem('sb_meeting');
       if (m) { try { setMeeting(JSON.parse(m)); } catch(_){} }
     };
   }, []);
+
+  // ── Folder sync (OneDrive): snapshot out, update files in ──
+  const itemsRef   = React.useRef(items);   itemsRef.current   = items;
+  const metaRef    = React.useRef(meta);    metaRef.current    = meta;
+  const meetingRef = React.useRef(meeting); meetingRef.current = meeting;
+  const dirRef     = React.useRef(null);
+  const hasFS = typeof window.showDirectoryPicker === 'function';
+
+  const writeSnap = async h => {
+    const at = now();
+    const m = meetingRef.current || {};
+    await writeSnapshotFile(h, {
+      schema:1, savedAt:at, appVersion:APP_VERSION, meta:metaRef.current,
+      meeting:{ date:m.date||'', selected:m.selected||[] }, items:itemsRef.current,
+    });
+    setSnapAt(at);
+  };
+  const refreshPending = async h => {
+    const files = await scanUpdateFiles(h);
+    const applied = metaRef.current.appliedUpdateIds || [];
+    const fresh = files.filter(f=> f.error || !applied.includes(f.data.updateId || f.name));
+    setPending(prev=>[...prev.filter(p=>p.picked), ...fresh]);
+  };
+
+  React.useEffect(()=>{
+    if (!hasFS) return;
+    idb.get('dir').then(h=>{
+      if (!h) return;
+      dirRef.current = h; setFolderName(h.name);
+      dirPerm(h,false).then(ok=>{ if (ok) refreshPending(h).catch(()=>{}); });
+    }).catch(()=>{});
+  },[]);
+
+  // Keep board-latest.json fresh while the folder is connected and access is granted this session.
+  React.useEffect(()=>{
+    const h = dirRef.current;
+    if (!h) return;
+    const t = setTimeout(async ()=>{ try { if (await dirPerm(h,false)) await writeSnap(h); } catch(_){} }, 1500);
+    return ()=>clearTimeout(t);
+  },[items, meta, meeting, folderName]);
+
+  const openSync = async () => {
+    const h = dirRef.current;
+    setShowSync(true);
+    if (!h) { setSyncMsg(hasFS ? 'No folder connected yet. Choose the sync folder.' : ''); return; }
+    if (!(await dirPerm(h,true))) { setSyncMsg('Folder access was not granted. Click Sync now and choose Allow.'); return; }
+    try { await writeSnap(h); await refreshPending(h); setSyncMsg('Snapshot written to '+h.name+'.'); }
+    catch(e) { setSyncMsg('Sync failed: '+e.message); }
+  };
+  const chooseFolder = async () => {
+    try {
+      const h = await window.showDirectoryPicker({ id:'psb-sync', mode:'readwrite' });
+      await idb.set('dir', h);
+      dirRef.current = h; setFolderName(h.name);
+      await writeSnap(h); await refreshPending(h);
+      setSyncMsg('Folder connected: '+h.name+'. Snapshot written.');
+    } catch(e) { if (e.name!=='AbortError') setSyncMsg('Could not connect folder: '+e.message); }
+  };
+  const pickUpdateFile = (name, text) => {
+    try {
+      const data = JSON.parse(text);
+      setPending(p=>[...p.filter(x=>x.name!==name), { name, data, picked:true }]);
+    } catch(e) { setPending(p=>[...p.filter(x=>x.name!==name), { name, error:'Could not read JSON: '+e.message, picked:true }]); }
+  };
+  const applyPending = names => {
+    let it = itemsRef.current, mt = metaRef.current;
+    const done = [];
+    pending.filter(p=>names.includes(p.name) && !p.error).forEach(p=>{
+      const id = p.data.updateId || p.name;
+      if ((mt.appliedUpdateIds||[]).includes(id)) { done.push(p.name); return; }
+      const r = applyUpdate(it, mt, p.data, id);
+      it = r.items; mt = r.meta; done.push(p.name);
+    });
+    setItems(it); setMeta(mt);
+    setPending(pp=>pp.filter(p=>!done.includes(p.name)));
+    showToast('✓ Applied '+done.length+' update'+(done.length===1?'':'s'));
+  };
 
   const saveItem = item => {
     setItems(prev=>{
@@ -956,6 +1429,7 @@ function App() {
   const exportData = () => {
     const payload = {
       _meta: { exportedAt: now(), version: APP_VERSION, itemCount: items.length },
+      meta,
       items,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
@@ -982,18 +1456,28 @@ function App() {
       updatedAt:  i.updatedAt  || today(),
       completedAt: i.completedAt || null,
       pendingMeetingClose: !!i.pendingMeetingClose,
+      jira: Array.isArray(i.jira) ? i.jira : [],
+      epicKey: i.epicKey || '',
       stackRank: typeof i.stackRank === 'number' ? i.stackRank : 999,
     }));
     setItems(sanitized);
+    if (data.meta && typeof data.meta === 'object') setMeta({...DEFAULT_META, ...data.meta});
     showToast('✓ Imported ' + sanitized.length + ' items');
   };
 
   const handleMeetingClose = (meeting) => {
     // Remove pendingMeetingClose from completed items (they leave the stack)
+    const text = buildSummary(items, meeting, meta);
+    // Snapshot progress so the next update can describe change since this meeting.
+    const snap = {};
+    stackItems(items).forEach(it=>{
+      const p = progressOf(it);
+      snap[it.id] = { pct: p ? p.pct : null, cards: Object.fromEntries((it.jira||[]).map(c=>[c.key, c.stage])) };
+    });
+    setMeta(mt=>({...mt, lastMeetingAt: meeting.date || today(), meetingSnapshot:snap, sinceSummary:{}, sinceAt:'', boardSummary:''}));
     setItems(prev=>prev.map(i=>
       i.section==='completed' && i.pendingMeetingClose ? {...i, pendingMeetingClose:false} : i
     ));
-    const text = buildSummary(items, meeting);
     navigator.clipboard.writeText(text).then(()=>showToast('✓ Summary copied · Completed items cleared from stack')).catch(()=>showToast('✓ Meeting closed'));
   };
 
@@ -1013,6 +1497,10 @@ function App() {
             }}
             title="Copy priority list formatted for Slack"
           >📋 Copy for Slack</button>
+          <button className="btn btn-sm" style={{color:'#34d399',borderColor:'rgba(52,211,153,.4)',background:'rgba(52,211,153,.08)'}}
+            onClick={openSync}
+            title="Write board snapshot to the OneDrive sync folder and read update files"
+          >📁 Update {pending.length>0 && <span className="sync-badge">{pending.length}</span>}</button>
           <div className="topbar-sep"/>
           {authUser ? (
             <span style={{display:'flex',alignItems:'center',gap:8}}>
@@ -1064,6 +1552,7 @@ function App() {
       )}
 
       <div className="page">
+        <BoardSummary meta={meta}/>
         <div className="section-head" style={{marginBottom:10}}>
           <span className="section-label">Priority Stack</span>
           <div className="section-rule"/>
@@ -1074,7 +1563,7 @@ function App() {
           <span className="section-label">Active Buckets</span>
           <div className="section-rule"/>
         </div>
-        <BucketCols items={items} setItems={setItems} onOpen={openItem}/>
+        <BucketCols items={items} setItems={setItems} onOpen={openItem} meta={meta}/>
 
         <CompletedSection items={items} onOpen={openItem}/>
       </div>
@@ -1082,6 +1571,7 @@ function App() {
       {drawer && (
         <ItemDrawer
           item={drawer}
+          meta={meta}
           onClose={()=>setDrawer(null)}
           onSave={saveItem}
           onDelete={deleteItem}
@@ -1090,10 +1580,19 @@ function App() {
       )}
 
       <MeetingPanel
-        items={items}
-        setItems={setItems}
+        meeting={meeting}
+        setMeeting={setMeeting}
         onMeetingClose={handleMeetingClose}
       />
+
+      {showSync && (
+        <SyncModal
+          folderName={folderName} hasFS={hasFS} snapAt={snapAt} msg={syncMsg}
+          pending={pending} items={items} meta={meta}
+          onChoose={chooseFolder} onNow={openSync} onApply={applyPending}
+          onPickFile={pickUpdateFile} onClose={()=>setShowSync(false)}
+        />
+      )}
 
       {showImport && (
         <ImportModal onClose={()=>setShowImport(false)} onImport={importData}/>

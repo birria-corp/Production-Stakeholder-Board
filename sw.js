@@ -1,4 +1,4 @@
-const CACHE_VERSION = '4.0';
+const CACHE_VERSION = '4.1';
 const CACHE_NAME = `psb-v${CACHE_VERSION}`;
 const NETWORK_FIRST = ['/index.html', '/version.json'];
 self.addEventListener('install', e => { self.skipWaiting(); });
@@ -10,7 +10,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  const isNetworkFirst = NETWORK_FIRST.some(p => url.pathname.endsWith(p));
+  // Page loads (including the bare "/" URL) must be network-first so deploys show up without a manual SW unregister.
+  const isNav = e.request.mode === 'navigate' || url.pathname.endsWith('/');
+  const isNetworkFirst = isNav || NETWORK_FIRST.some(p => url.pathname.endsWith(p));
   if (isNetworkFirst) {
     e.respondWith(fetch(e.request).then(res => {
       caches.open(CACHE_NAME).then(c => c.put(e.request, res.clone()));

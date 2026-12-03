@@ -17,7 +17,7 @@
 ### Production Stakeholder Board
 - **Repo:** `https://github.com/birria-corp/Production-Stakeholder-Board`
 - **Live URL:** `https://birria-corp.github.io/Production-Stakeholder-Board`
-- **Current version:** v4.1
+- **Current version:** v4.2
 - **Files:** `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-32.png`, `version.json`, `README.md`, `CONTEXT.md`
 - **Stack:** Single-file HTML, React 18 via Babel standalone, localStorage, PWA
 
@@ -90,6 +90,7 @@
 
 | Version | Changes |
 |---------|---------|
+| v4.2 | Update from folder: saved folder path box + Copy path button (path stays in localStorage `sb_syncpath`, never in code) |
 | v4.1 | Jira cards, TO-DO tag, overall and per-card progress bars, card totals; Update from folder; since-last-meeting text; Slack copy shows progress; meeting state lifted (cloud sync reload fix); SW network-first for page loads; stray script tag removed; docs corrected |
 | v4.0 | Extend font size steps — add 135%, 146%, 158% |
 | v3.10 | Fix Settings modal overlay CSS class mismatch (font buttons now work) |

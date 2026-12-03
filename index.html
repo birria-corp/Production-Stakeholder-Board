@@ -312,7 +312,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -1209,6 +1209,11 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
     });
     e.target.value = '';
   };
+  // Folder path is typed once and kept in this browser only (never in the code or Firestore).
+  const [path, setPath] = React.useState(()=>{ try { return localStorage.getItem('sb_syncpath') || ''; } catch(_) { return ''; } });
+  const [copied, setCopied] = React.useState(false);
+  const savePath = v => { setPath(v); setCopied(false); try { localStorage.setItem('sb_syncpath', v); } catch(_) {} };
+  const copyPath = () => { if (path) navigator.clipboard.writeText(path).then(()=>setCopied(true)).catch(()=>{}); };
   const applicable = pending.filter(p=>!p.error);
   return (
     <div className="overlay-modal" onClick={onClose}>
@@ -1218,6 +1223,19 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
           Folder: <b style={{color:'var(--text)'}}>{folderName || 'not connected'}</b>
           {snapAt ? ' · snapshot written '+new Date(snapAt).toLocaleTimeString() : ''}
         </div>
+        {hasFS && (
+          <div style={{marginBottom:10}}>
+            <div style={{fontSize:'0.62rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.08em',color:'var(--muted)',marginBottom:4}}>Sync folder path (saved on this computer only)</div>
+            <div style={{display:'flex',gap:6}}>
+              <input value={path} onChange={e=>savePath(e.target.value)} placeholder="Paste the full folder path once"
+                style={{flex:1,background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:5,color:'var(--text)',padding:'5px 8px',fontSize:'0.72rem',fontFamily:'inherit'}}/>
+              <button className="btn btn-sm" disabled={!path} onClick={copyPath} style={{opacity:path?1:0.4}}>{copied ? '✓ Copied' : 'Copy path'}</button>
+            </div>
+            <div style={{fontSize:'0.66rem',color:'var(--muted)',marginTop:4,lineHeight:1.5}}>
+              In the folder dialog, click the address bar, paste, press Enter, then click Select Folder. The dialog lists folders only, so files will not show.
+            </div>
+          </div>
+        )}
         <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}>
           {hasFS && <button className="btn btn-sm" onClick={onChoose}>{folderName ? '📁 Change folder' : '📁 Choose folder'}</button>}
           {hasFS && folderName && <button className="btn btn-sm btn-primary" onClick={onNow}>↻ Sync now</button>}

@@ -62,6 +62,7 @@ Stakeholder priority tracker with cloud sync via Firebase Auth + Firestore.
 
 | Version | Changes |
 |---------|---------|
+| v4.2 | Update from folder: saved folder path box with Copy path button (paste into the folder dialog's address bar); note that the dialog hides files |
 | v4.1 | Jira cards per ask with TO-DO tag, overall and per-card progress bars, card totals; Update from folder (snapshot out, update files in); since-last-meeting text; Copy for Slack shows progress; meeting state lifted so cloud sync reloads it; service worker serves page loads network-first; stray script tag removed; docs corrected |
 | v4.0 | Extend font size steps — add 135%, 146%, 158% |
 | v3.10 | Fix Settings modal overlay CSS class mismatch (font buttons now work) |

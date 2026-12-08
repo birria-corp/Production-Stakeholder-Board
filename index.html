@@ -312,7 +312,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -375,6 +375,27 @@ const DEFAULT_META = { lastMeetingAt:null, meetingSnapshot:{}, appliedUpdateIds:
 const defaultMeeting = () => ({ date:today(), selected:[], attendees:[], notes:'' });
 const loadMeeting = () => { try { const r=localStorage.getItem('sb_meeting'); return r ? JSON.parse(r) : defaultMeeting(); } catch(_) { return defaultMeeting(); } };
 
+// Meeting info carried by an update file (v4.3). Sanitized; merged into the Meeting pane, never replaces typed notes.
+const cleanMeetingPatch = m => {
+  if (!m || typeof m!=='object') return null;
+  const strs = a => Array.isArray(a) ? a.map(x=>String(x).trim()).filter(Boolean).slice(0,30) : [];
+  return {
+    date: typeof m.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? m.date : '',
+    attendees: strs(m.attendees),
+    selected: Array.isArray(m.selected) ? strs(m.selected) : null,
+    notes: typeof m.notes==='string' ? m.notes.slice(0,4000) : '',
+  };
+};
+const mergeMeeting = (cur, patch) => {
+  const c = cur || defaultMeeting();
+  const attendees = [...(c.attendees||[])];
+  patch.attendees.forEach(n=>{ if (!attendees.includes(n)) attendees.push(n); });
+  const selected = patch.selected===null ? (c.selected||[]) : patch.selected.filter(n=>attendees.includes(n));
+  const old = c.notes || '';
+  const notes = !patch.notes ? old : (old.trim() ? old.replace(/\s+$/,'')+'\n\n'+patch.notes : patch.notes);
+  return { ...c, date: patch.date || c.date, attendees, selected, notes };
+};
+
 // Merge one update file (written by Marvin) into the board. Never replaces; idempotent by updateId.
 const applyUpdate = (items, meta, upd, updId) => {
   const report = { perItem:[], skipped:[] };
@@ -423,7 +444,9 @@ const applyUpdate = (items, meta, upd, updId) => {
     sinceAt: (upd.boardSummary || Object.keys(sinceSummary).length) ? stamp : (meta.sinceAt||''),
     boardSummary: upd.boardSummary || meta.boardSummary || '',
   };
-  return { items:nextItems, meta:nextMeta, report };
+  const meetingPatch = cleanMeetingPatch(upd.meeting);
+  report.meeting = meetingPatch ? { attendees:meetingPatch.attendees.length, hasNotes:!!meetingPatch.notes } : null;
+  return { items:nextItems, meta:nextMeta, report, meetingPatch };
 };
 
 // Local folder sync (File System Access API, Chrome/Edge). Handle is kept in IndexedDB.
@@ -1263,6 +1286,7 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
               ))}
               {!rep.error && rep.skipped.length>0 && <div className="sync-line" style={{color:'#eab308'}}>Not on board, skipped: {rep.skipped.join('; ')}</div>}
               {p.data.boardSummary && <div className="sync-line" style={{color:'var(--accent)'}}>Includes board summary text</div>}
+              {!rep.error && rep.meeting && <div className="sync-line" style={{color:'var(--accent)'}}>Includes meeting info: {rep.meeting.attendees} attendee{rep.meeting.attendees===1?'':'s'}{rep.meeting.hasNotes ? ', notes' : ''}</div>}
               <div style={{marginTop:6}}><button className="btn btn-success btn-sm" onClick={()=>onApply([p.name])}>Apply</button></div>
             </div>
           );
@@ -1353,7 +1377,7 @@ function App() {
     const m = meetingRef.current || {};
     await writeSnapshotFile(h, {
       schema:1, savedAt:at, appVersion:APP_VERSION, meta:metaRef.current,
-      meeting:{ date:m.date||'', selected:m.selected||[] }, items:itemsRef.current,
+      meeting:{ date:m.date||'', selected:m.selected||[], attendees:m.attendees||[], notes:m.notes||'' }, items:itemsRef.current,
     });
     setSnapAt(at);
   };
@@ -1407,13 +1431,16 @@ function App() {
   const applyPending = names => {
     let it = itemsRef.current, mt = metaRef.current;
     const done = [];
+    const meetingPatches = [];
     pending.filter(p=>names.includes(p.name) && !p.error).forEach(p=>{
       const id = p.data.updateId || p.name;
       if ((mt.appliedUpdateIds||[]).includes(id)) { done.push(p.name); return; }
       const r = applyUpdate(it, mt, p.data, id);
       it = r.items; mt = r.meta; done.push(p.name);
+      if (r.meetingPatch) meetingPatches.push(r.meetingPatch);
     });
     setItems(it); setMeta(mt);
+    if (meetingPatches.length) setMeeting(m=>meetingPatches.reduce((acc,pt)=>mergeMeeting(acc,pt), m));
     setPending(pp=>pp.filter(p=>!done.includes(p.name)));
     showToast('✓ Applied '+done.length+' update'+(done.length===1?'':'s'));
   };

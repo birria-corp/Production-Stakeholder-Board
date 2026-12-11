@@ -312,7 +312,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.4';
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -396,6 +396,16 @@ const mergeMeeting = (cur, patch) => {
   return { ...c, date: patch.date || c.date, attendees, selected, notes };
 };
 
+// Item fields an update file may set (v4.4). Absent = no change.
+// dueDate "" clears it. tags replaces the whole list. Bad values are reported, not applied.
+const cleanItemMeta = u => {
+  const out = {}, bad = [];
+  if ('priority' in u) { if (PRIORITIES.includes(u.priority)) out.priority = u.priority; else bad.push('priority "'+u.priority+'"'); }
+  if ('dueDate' in u) { if (!u.dueDate) out.dueDate = ''; else if (typeof u.dueDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(u.dueDate)) out.dueDate = u.dueDate; else bad.push('dueDate "'+u.dueDate+'"'); }
+  if ('tags' in u) { if (Array.isArray(u.tags)) out.tags = u.tags.map(t=>String(t).trim()).filter(Boolean).slice(0,12); else bad.push('tags'); }
+  return { out, bad };
+};
+
 // Merge one update file (written by Marvin) into the board. Never replaces; idempotent by updateId.
 const applyUpdate = (items, meta, upd, updId) => {
   const report = { perItem:[], skipped:[] };
@@ -430,9 +440,16 @@ const applyUpdate = (items, meta, upd, updId) => {
     });
     const log = [...(it.log||[])];
     if (u.logAppend) log.push({ date:stamp, text:u.logAppend });
-    const next = { ...it, jira, epicKey:u.epicKey||it.epicKey||'', log, updatedAt:today() };
+    const { out:metaOut, bad:metaBad } = cleanItemMeta(u);
+    const showD = d => d || '(blank)';
+    const fields = [];
+    if ('priority' in metaOut && metaOut.priority !== it.priority) fields.push('Priority: '+it.priority+' -> '+metaOut.priority);
+    if ('dueDate' in metaOut && metaOut.dueDate !== (it.dueDate||'')) fields.push('Due: '+showD(it.dueDate)+' -> '+showD(metaOut.dueDate));
+    if ('tags' in metaOut && metaOut.tags.join(', ') !== (it.tags||[]).join(', ')) fields.push('Tags: '+((it.tags||[]).join(', ')||'(none)')+' -> '+(metaOut.tags.join(', ')||'(none)'));
+    metaBad.forEach(b=>fields.push('Skipped: '+b));
+    const next = { ...it, ...metaOut, jira, epicKey:u.epicKey||it.epicKey||'', log, updatedAt:today() };
     const after = progressOf(next);
-    report.perItem.push({ id:it.id, title:it.title, before:pctText(before), after:pctText(after), total:after?cardTotalText(after):'', cards:cardChanges, since:!!u.sinceSummary });
+    report.perItem.push({ id:it.id, title:it.title, before:pctText(before), after:pctText(after), total:after?cardTotalText(after):'', cards:cardChanges, fields, since:!!u.sinceSummary });
     return next;
   });
   const sinceSummary = { ...(meta.sinceSummary||{}) };
@@ -1282,6 +1299,7 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
                 <div key={x.id}>
                   <div className="sync-line"><b>{x.title}</b>: {x.before}{' -> '}{x.after}{x.total ? ' · '+x.total : ''}{x.since ? ' · summary' : ''}</div>
                   {x.cards.map((c,i)=><div className="sync-card" key={i}>{c}</div>)}
+                  {(x.fields||[]).map((c,i)=><div className="sync-card" key={'f'+i}>{c}</div>)}
                 </div>
               ))}
               {!rep.error && rep.skipped.length>0 && <div className="sync-line" style={{color:'#eab308'}}>Not on board, skipped: {rep.skipped.join('; ')}</div>}

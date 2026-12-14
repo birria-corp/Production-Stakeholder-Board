@@ -17,7 +17,7 @@
 ### Production Stakeholder Board
 - **Repo:** `https://github.com/birria-corp/Production-Stakeholder-Board`
 - **Live URL:** `https://birria-corp.github.io/Production-Stakeholder-Board`
-- **Current version:** v5.0
+- **Current version:** v5.1
 - **Files:** `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-32.png`, `version.json`, `README.md`, `CONTEXT.md`
 - **Stack:** Single-file HTML, React 18 via Babel standalone, localStorage, PWA
 
@@ -90,6 +90,7 @@
 
 | Version | Changes |
 |---------|---------|
+| v5.1 | Lane badge (`LaneBadge`) left of the title on JSEAL tab stack rows and bucket cards: blue sword, red shield. JSEAL tab only; `showLane` prop on PriorityStack and BucketCols. |
 | v5.0 | Admin-only JSEAL Current Work tab. `ADMIN_UIDS` (Truthsayer pattern) gates the UI; Firestore `users/{uid}/{document=**}` rule already covers `sb_jseal`, no rules change. Tab reads stakeholder asks live from `sb_v3` (own order in `jRank`), JSEAL-only asks in `sb_jseal` (localStorage + Firestore `users/{uid}/data/sb_jseal`). Card field `assignee` (Dev Owner) plus stage pill. Non-admin: no Jira links, no Dev Owner, no JSEAL tab. Sync folder adds `jseal-latest.json` and `jseal-update-*.json` (`applyJsealUpdate`, `newItems` creates asks, Shield cards stay off the Stakeholder board). Items carry `lane` sword or shield. Not built: meeting panel and Copy for Slack on the JSEAL tab. Versions 4.3 and 4.4 not listed here. |
 | v4.2 | Update from folder: saved folder path box + Copy path button (path stays in localStorage `sb_syncpath`, never in code) |
 | v4.1 | Jira cards, TO-DO tag, overall and per-card progress bars, card totals; Update from folder; since-last-meeting text; Slack copy shows progress; meeting state lifted (cloud sync reload fix); SW network-first for page loads; stray script tag removed; docs corrected |

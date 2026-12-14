@@ -302,8 +302,9 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 .lanebar{display:flex;gap:6px;align-items:center;margin-bottom:14px}
 .lane-chip{padding:3px 11px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:0.68rem;font-weight:700;cursor:pointer;font-family:inherit}
 .lane-chip.on{color:var(--text);border-color:var(--accent);background:rgba(91,124,246,.12)}
-.lane-tag{font-size:0.6rem;font-weight:800;border-radius:3px;padding:0 5px;flex-shrink:0}
-.lane-shield{color:#94a3b8;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35)}
+.lane-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-size:0.8rem;line-height:1;flex-shrink:0}
+.lane-badge-sword{background:rgba(59,130,246,.22);border:1px solid #3b82f6}
+.lane-badge-shield{background:rgba(239,68,68,.22);border:1px solid #ef4444}
 .spill{font-size:0.62rem;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px;flex-shrink:0}
 .jown{font-size:0.66rem;color:var(--muted);flex-shrink:0}
 
@@ -325,7 +326,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '5.0';
+const APP_VERSION = '5.1';
 
 // Admin gate (v5.0). Same pattern as Truthsayer: the UID list hides admin-only UI.
 // Hiding is cosmetic; Firestore rules on users/{uid} keep the data private to its owner.
@@ -335,6 +336,11 @@ const LS_J = 'sb_jseal';
 const loadJ = () => { try { const r=localStorage.getItem(LS_J); return r?JSON.parse(r):null; } catch(_){return null;} };
 const STAGE_COL = { 'to-do':'#6b7280', 'in-progress':'#f97316', 'ready-for-qa':'#eab308', 'ready-for-po':'#a78bfa', 'ready-for-prod':'#5b7cf6', 'deployed':'#22c55e' };
 const laneOf = it => it.lane==='shield' ? 'shield' : 'sword';
+// Lane badge (v5.1, JSEAL tab only): blue sword for Sword work, red shield for Shield work.
+function LaneBadge({item}) {
+  const sh = laneOf(item)==='shield';
+  return <span className={'lane-badge '+(sh?'lane-badge-shield':'lane-badge-sword')} title={sh?'Shield (tech work)':'Sword (user / stakeholder work)'}>{sh?'\u{1F6E1}\uFE0F':'\u2694\uFE0F'}</span>;
+}
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -901,7 +907,7 @@ function ItemDrawer({item, meta, admin, showLane, onClose, onSave, onDelete, onA
 }
 
 // ── PRIORITY STACK ────────────────────────────────────────────────────────
-function PriorityStack({items, setItems, onOpen}) {
+function PriorityStack({items, setItems, onOpen, showLane}) {
   const stack = React.useMemo(()=>stackItems(items).sort((a,b)=>(a.stackRank??999)-(b.stackRank??999)),[items]);
   const [dragId, setDragId]       = React.useState(null);
   const [dropTarget, setDropTarget] = React.useState(null); // {id, pos:'above'|'below'}
@@ -985,8 +991,8 @@ function PriorityStack({items, setItems, onOpen}) {
             <div className="prow-num">{idx+1}</div>
             <div className="prow-bar" style={{background:sec.dot||'transparent'}}/>
             <div className="prow-body" onClick={()=>onOpen(item)} style={{cursor:'pointer'}}>
+              {showLane && <LaneBadge item={item}/>}
               <span className="prow-title">{item.title||<em style={{color:'var(--muted)'}}>Untitled</em>}</span>
-              {item.lane==='shield' && <span className="lane-tag lane-shield">Shield</span>}
               {item.dueDate && <span className="tag" style={{flexShrink:0}}>📅 {item.dueDate}</span>}
               <ItemProgress item={item}/>
               <span className={'prow-sec '+sec.badgeCls}>{sec.label}</span>
@@ -1025,7 +1031,7 @@ function PriorityStack({items, setItems, onOpen}) {
 }
 
 // ── BUCKET COLUMNS ────────────────────────────────────────────────────────
-function BucketCols({items, setItems, onOpen, meta}) {
+function BucketCols({items, setItems, onOpen, meta, showLane}) {
   const [dropCol, setDropCol] = React.useState(null);
 
   const colItems = key => items
@@ -1055,8 +1061,8 @@ function BucketCols({items, setItems, onOpen, meta}) {
                   <div key={item.id} className="bcard" onClick={()=>onOpen(item)} style={{cursor:'pointer'}}>
                     <div className="bcard-top">
                       <span style={{fontSize:'0.62rem',fontWeight:800,color:'var(--muted)',paddingTop:2,minWidth:14}}>{idx+1}</span>
+                      {showLane && <LaneBadge item={item}/>}
                       <span className="bcard-title">{item.title}</span>
-                      {item.lane==='shield' && <span className="lane-tag lane-shield">Shield</span>}
                       <span className={'bcard-pri pri-'+item.priority}>{item.priority}</span>
                       {item.cardInBacklog && <span title="Card In Backlog" style={{width:8,height:8,borderRadius:'50%',background:'#3b82f6',flexShrink:0,display:'inline-block'}}/>}
                     </div>
@@ -1789,13 +1795,13 @@ function App() {
           <span className="section-label">Priority Stack</span>
           <div className="section-rule"/>
         </div>
-        <PriorityStack items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem}/>
+        <PriorityStack items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} showLane={onJ}/>
 
         <div className="section-head" style={{marginBottom:10}}>
           <span className="section-label">Active Buckets</span>
           <div className="section-rule"/>
         </div>
-        <BucketCols items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} meta={viewMeta}/>
+        <BucketCols items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} meta={viewMeta} showLane={onJ}/>
 
         <CompletedSection items={viewItems} onOpen={openItem}/>
       </div>

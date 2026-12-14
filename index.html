@@ -51,13 +51,13 @@ window._syncNow = async () => {
   const user = auth.currentUser;
   if (!user) { alert('Sign in first.'); return; }
   try {
-    await Promise.all(['sb_v3', 'sb_meeting'].map(k => pushKey(user.uid, k)));
+    await Promise.all(['sb_v3', 'sb_meeting', 'sb_jseal'].map(k => pushKey(user.uid, k)));
     if (window._showToast) window._showToast('✓ Synced to cloud');
   } catch(e) { alert('Sync failed: ' + e.message); }
 };
 
 const runSync = async (uid) => {
-  for (const key of ['sb_v3', 'sb_meeting']) {
+  for (const key of ['sb_v3', 'sb_meeting', 'sb_jseal']) {
     const localVal = localStorage.getItem(key);
     const snap     = await getDoc(doc(db, 'users', uid, 'data', key));
     const cloudVal = snap.exists() ? snap.data().payload : null;
@@ -294,6 +294,19 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 .sync-line{font-size:0.72rem;line-height:1.5}
 .sync-card{font-size:0.68rem;color:var(--muted);margin-left:12px}
 
+/* TABS + JSEAL (v5.0) */
+.tabbar{display:flex;gap:4px;padding:10px 24px 0;max-width:1400px;margin:0 auto}
+.tab{padding:7px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--surface);color:var(--muted);font-size:0.74rem;font-weight:700;cursor:pointer;font-family:inherit}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--surface2);color:var(--text);border-color:var(--accent);border-bottom:2px solid var(--surface2)}
+.lanebar{display:flex;gap:6px;align-items:center;margin-bottom:14px}
+.lane-chip{padding:3px 11px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:0.68rem;font-weight:700;cursor:pointer;font-family:inherit}
+.lane-chip.on{color:var(--text);border-color:var(--accent);background:rgba(91,124,246,.12)}
+.lane-tag{font-size:0.6rem;font-weight:800;border-radius:3px;padding:0 5px;flex-shrink:0}
+.lane-shield{color:#94a3b8;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35)}
+.spill{font-size:0.62rem;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px;flex-shrink:0}
+.jown{font-size:0.66rem;color:var(--muted);flex-shrink:0}
+
 /* TOAST */
 .toast{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);background:var(--completed);color:#0d1a0d;font-size:0.75rem;font-weight:700;padding:7px 16px;border-radius:20px;z-index:500;white-space:nowrap;pointer-events:none;transition:opacity .3s}
 .toast.hide{opacity:0}
@@ -312,7 +325,16 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '4.4';
+const APP_VERSION = '5.0';
+
+// Admin gate (v5.0). Same pattern as Truthsayer: the UID list hides admin-only UI.
+// Hiding is cosmetic; Firestore rules on users/{uid} keep the data private to its owner.
+const ADMIN_UIDS = ['ZbRaWy2Ld5MPG0AtzyElphKWUiZ2'];
+const isAdminUser = u => !!(u && ADMIN_UIDS.includes(u.uid));
+const LS_J = 'sb_jseal';
+const loadJ = () => { try { const r=localStorage.getItem(LS_J); return r?JSON.parse(r):null; } catch(_){return null;} };
+const STAGE_COL = { 'to-do':'#6b7280', 'in-progress':'#f97316', 'ready-for-qa':'#eab308', 'ready-for-po':'#a78bfa', 'ready-for-prod':'#5b7cf6', 'deployed':'#22c55e' };
+const laneOf = it => it.lane==='shield' ? 'shield' : 'sword';
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 const ACTIVE_SECTIONS = [
@@ -426,6 +448,8 @@ const applyUpdate = (items, meta, upd, updId) => {
         type:c.type==='spike'?'spike':'feature', parentKey:c.parentKey||null,
         stage: STAGE_MAP[c.stage] ? c.stage : 'to-do',
         statusRaw:c.statusRaw||'', blocked:!!c.blocked, cancelled:!!c.cancelled, updatedAt:stamp,
+        // Dev Owner = Jira assignee (v5.0). Absent in the file = keep what the board has.
+        assignee: typeof c.assignee==='string' ? c.assignee : (old ? (old.assignee||'') : ''),
       };
       // Blocked is a marker: keep the stage the card had before it was blocked.
       if (card.blocked && old) card.stage = old.stage;
@@ -466,6 +490,36 @@ const applyUpdate = (items, meta, upd, updId) => {
   return { items:nextItems, meta:nextMeta, report, meetingPatch };
 };
 
+// JSEAL update file (v5.0, jseal-update-*.json). Same shape as an update file, plus "newItems":
+// asks to create on the JSEAL tab. Applies to JSEAL-only asks. Stakeholder asks still update
+// through update-*.json, so Shield cards never land on the Stakeholder board.
+const applyJsealUpdate = (jItems, jMeta, upd, updId) => {
+  const created = [];
+  const have = new Set(jItems.map(i=>i.id));
+  const fresh = [];
+  (upd.newItems||[]).forEach(n=>{
+    if (!n || !n.id || !n.title || have.has(n.id)) return;
+    have.add(n.id);
+    const jira = (n.jira||[]).map(c=>({
+      key:c.key, url:c.url||jiraUrl(c.key), summary:c.summary||'',
+      type:c.type==='spike'?'spike':'feature', parentKey:c.parentKey||null,
+      stage: STAGE_MAP[c.stage] ? c.stage : 'to-do', statusRaw:c.statusRaw||'',
+      blocked:!!c.blocked, cancelled:!!c.cancelled, assignee:typeof c.assignee==='string'?c.assignee:'', updatedAt:upd.generatedAt||today(),
+    }));
+    const base = blankItem(ACTIVE_SECTIONS.find(s=>s.key===n.section) ? n.section : 'newstuff');
+    fresh.push({ ...base, id:n.id, title:String(n.title), summary:n.summary||'',
+      priority: PRIORITIES.includes(n.priority) ? n.priority : 'Medium',
+      lane: n.lane==='shield' ? 'shield' : 'sword', epicKey:n.epicKey||'',
+      tags: Array.isArray(n.tags) ? n.tags.map(t=>String(t)).slice(0,12) : [], jira,
+      log:[{ date:upd.generatedAt||today(), text:'Created by daily JSEAL board check' }],
+      stackRank: 900 + fresh.length });
+    created.push(n.title);
+  });
+  const r = applyUpdate([...jItems, ...fresh], jMeta, upd, updId);
+  r.report.created = created;
+  return r;
+};
+
 // Local folder sync (File System Access API, Chrome/Edge). Handle is kept in IndexedDB.
 const idb = {
   open: () => new Promise((res,rej)=>{ const r=indexedDB.open('psb-sync',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }),
@@ -480,20 +534,20 @@ const dirPerm = async (h, ask) => {
   } catch(_) {}
   return false;
 };
-const writeSnapshotFile = async (h, payload) => {
-  const fh = await h.getFileHandle('board-latest.json', { create:true });
+const writeSnapshotFile = async (h, payload, name='board-latest.json') => {
+  const fh = await h.getFileHandle(name, { create:true });
   const w  = await fh.createWritable();
   await w.write(JSON.stringify(payload, null, 2));
   await w.close();
 };
-const scanUpdateFiles = async h => {
+const scanUpdateFiles = async (h, re=/^update-.*\.json$/i) => {
   const out = [];
   const iter = h.entries();
   while (true) {
     const n = await iter.next();
     if (n.done) break;
     const name = n.value[0], handle = n.value[1];
-    if (handle.kind==='file' && /^update-.*\.json$/i.test(name)) {
+    if (handle.kind==='file' && re.test(name)) {
       try { const f = await handle.getFile(); out.push({ name, data:JSON.parse(await f.text()) }); }
       catch(e) { out.push({ name, error:e.message }); }
     }
@@ -628,7 +682,9 @@ function ItemProgress({item, full}) {
   );
 }
 
-function JiraSection({f, set}) {
+function JiraSection({f, set, admin}) {
+  // v5.0: Jira links and Dev Owner are admin-only. Others see the ask-level bar and card count only.
+  if (!admin) return null;
   const cards = f.jira||[];
   const [key, setKey]   = React.useState('');
   const [type, setType] = React.useState(cards.some(c=>c.type==='spike') ? 'feature' : 'spike');
@@ -643,7 +699,7 @@ function JiraSection({f, set}) {
       set('jira',[...cards,{
         key:k, url:jiraUrl(k), summary:'', type,
         parentKey: type==='feature' && spikes[0] ? spikes[0].key : null,
-        stage:'to-do', statusRaw:'Added manually', blocked:false, cancelled:false, updatedAt:today(),
+        stage:'to-do', statusRaw:'Added manually', blocked:false, cancelled:false, assignee:'', updatedAt:today(),
       }]);
     }
     setKey('');
@@ -656,9 +712,11 @@ function JiraSection({f, set}) {
       <div className="jrow-top">
         <a className="jkey" href={c.url||jiraUrl(c.key)} target="_blank" rel="noopener noreferrer">{c.key}</a>
         <span className="jtype">{c.type==='spike'?'Spike':'Feature'}</span>
+        <span className="spill" style={{background:STAGE_COL[c.stage]||'#6b7280'}}>{(STAGE_MAP[c.stage]||STAGES[0]).label}</span>
         {c.blocked && <span className="blocked-pill">Blocked</span>}
         {c.cancelled && <span className="jtype">Cancelled</span>}
         <span style={{flex:1}}/>
+        <span className="jown" title="Dev Owner (Jira assignee)">{c.assignee || '-'}</span>
         <button className="btn btn-xs" title="Remove link" onClick={()=>del(c.key)}>✕</button>
       </div>
       {c.summary && <div className="jsum">{c.summary}</div>}
@@ -698,7 +756,7 @@ function JiraSection({f, set}) {
   );
 }
 
-function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
+function ItemDrawer({item, meta, admin, showLane, onClose, onSave, onDelete, onArchive}) {
   const isNew = !item.id || item._isNew;
   const [f, setF] = React.useState({...item, tags:(item.tags||[]).join(', ')});
   const [newLog, setNewLog] = React.useState('');
@@ -741,7 +799,7 @@ function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
           {(()=>{
             const p = progressOf(f);
             const td = isTodoItem(f);
-            if (!td && !p && !f.epicKey) return null;
+            if (!td && !p && !(f.epicKey && admin)) return null;
             return (
               <div className="dprog">
                 {td && <span className="todo-pill">TO-DO</span>}
@@ -751,7 +809,7 @@ function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
                     <div className="iprog-label"><b>{pctText(p)}</b> · {cardTotalText(p)}</div>
                   </>
                 )}
-                {f.epicKey && <div className="epic-line">Epic: <a href={jiraUrl(f.epicKey)} target="_blank" rel="noopener noreferrer">{f.epicKey}</a></div>}
+                {f.epicKey && admin && <div className="epic-line">Epic: <a href={jiraUrl(f.epicKey)} target="_blank" rel="noopener noreferrer">{f.epicKey}</a></div>}
               </div>
             );
           })()}
@@ -793,6 +851,15 @@ function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
               <input type="date" value={f.dueDate||''} onChange={e=>set('dueDate',e.target.value)}/>
             </div>
           </div>
+          {showLane && (
+            <div className="field">
+              <label>Lane</label>
+              <select value={f.lane==='shield'?'shield':'sword'} onChange={e=>set('lane',e.target.value)}>
+                <option value="sword">Sword (user / stakeholder work)</option>
+                <option value="shield">Shield (tech work)</option>
+              </select>
+            </div>
+          )}
           <div className="field">
             <label>Tags (comma-separated)</label>
             <input value={f.tags} onChange={e=>set('tags',e.target.value)} placeholder="Snowflake, Finance…"/>
@@ -802,8 +869,8 @@ function ItemDrawer({item, meta, onClose, onSave, onDelete, onArchive}) {
             <label htmlFor="cardInBacklog" style={{cursor:'pointer',marginBottom:0}}>Card In Backlog</label>
           </div>
 
-          <hr className="div"/>
-          <JiraSection f={f} set={set}/>
+          {admin && <hr className="div"/>}
+          <JiraSection f={f} set={set} admin={admin}/>
 
           <hr className="div"/>
           <div style={{fontSize:'0.63rem',fontWeight:800,textTransform:'uppercase',letterSpacing:'0.08em',color:'var(--muted)',marginBottom:8}}>Change Log</div>
@@ -919,6 +986,7 @@ function PriorityStack({items, setItems, onOpen}) {
             <div className="prow-bar" style={{background:sec.dot||'transparent'}}/>
             <div className="prow-body" onClick={()=>onOpen(item)} style={{cursor:'pointer'}}>
               <span className="prow-title">{item.title||<em style={{color:'var(--muted)'}}>Untitled</em>}</span>
+              {item.lane==='shield' && <span className="lane-tag lane-shield">Shield</span>}
               {item.dueDate && <span className="tag" style={{flexShrink:0}}>📅 {item.dueDate}</span>}
               <ItemProgress item={item}/>
               <span className={'prow-sec '+sec.badgeCls}>{sec.label}</span>
@@ -988,6 +1056,7 @@ function BucketCols({items, setItems, onOpen, meta}) {
                     <div className="bcard-top">
                       <span style={{fontSize:'0.62rem',fontWeight:800,color:'var(--muted)',paddingTop:2,minWidth:14}}>{idx+1}</span>
                       <span className="bcard-title">{item.title}</span>
+                      {item.lane==='shield' && <span className="lane-tag lane-shield">Shield</span>}
                       <span className={'bcard-pri pri-'+item.priority}>{item.priority}</span>
                       {item.cardInBacklog && <span title="Card In Backlog" style={{width:8,height:8,borderRadius:'50%',background:'#3b82f6',flexShrink:0,display:'inline-block'}}/>}
                     </div>
@@ -1234,7 +1303,7 @@ function BoardSummary({meta}) {
 }
 
 // ── SYNC MODAL (OneDrive folder: snapshot out, update files in) ───────────
-function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoose, onNow, onApply, onPickFile, onClose}) {
+function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoose, onNow, onApply, onPickFile, onClose, applyFn=applyUpdate, title='Update from folder'}) {
   const fileRef = React.useRef();
   React.useEffect(()=>{
     const h = e => { if(e.key==='Escape') onClose(); };
@@ -1258,7 +1327,7 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
   return (
     <div className="overlay-modal" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()} style={{maxWidth:560}}>
-        <div className="modal-title">Update from folder</div>
+        <div className="modal-title">{title}</div>
         <div style={{fontSize:'0.76rem',color:'var(--muted)',marginBottom:10,lineHeight:1.5}}>
           Folder: <b style={{color:'var(--text)'}}>{folderName || 'not connected'}</b>
           {snapAt ? ' · snapshot written '+new Date(snapAt).toLocaleTimeString() : ''}
@@ -1290,7 +1359,7 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
           if (p.error) return <div className="sync-item" key={p.name}><div className="sync-line" style={{color:'#ef4444'}}>{p.name}: {p.error}</div></div>;
           const id = p.data.updateId || p.name;
           let rep = null;
-          try { rep = applyUpdate(items, meta, p.data, id).report; } catch(e) { rep = { error:e.message }; }
+          try { rep = applyFn(items, meta, p.data, id).report; } catch(e) { rep = { error:e.message }; }
           return (
             <div className="sync-item" key={p.name}>
               <div className="sync-line"><b>{p.name}</b>{p.data.generatedAt ? ' · '+p.data.generatedAt : ''}{p.data.generatedBy ? ' · '+p.data.generatedBy : ''}</div>
@@ -1302,6 +1371,7 @@ function SyncModal({folderName, hasFS, snapAt, msg, pending, items, meta, onChoo
                   {(x.fields||[]).map((c,i)=><div className="sync-card" key={'f'+i}>{c}</div>)}
                 </div>
               ))}
+              {!rep.error && rep.created && rep.created.length>0 && <div className="sync-line" style={{color:'#22c55e'}}>New asks: {rep.created.join('; ')}</div>}
               {!rep.error && rep.skipped.length>0 && <div className="sync-line" style={{color:'#eab308'}}>Not on board, skipped: {rep.skipped.join('; ')}</div>}
               {p.data.boardSummary && <div className="sync-line" style={{color:'var(--accent)'}}>Includes board summary text</div>}
               {!rep.error && rep.meeting && <div className="sync-line" style={{color:'var(--accent)'}}>Includes meeting info: {rep.meeting.attendees} attendee{rep.meeting.attendees===1?'':'s'}{rep.meeting.hasNotes ? ', notes' : ''}</div>}
@@ -1337,6 +1407,16 @@ function App() {
   const [showImport,   setShowImport]   = React.useState(false);
   const [showSettings, setShowSettings] = React.useState(false);
   const [authUser,     setAuthUser]     = React.useState(null);
+  // JSEAL tab state (v5.0, admin only). jItems holds JSEAL-only asks; stakeholder asks are read live from items.
+  const jStored = React.useMemo(loadJ, []);
+  const [jItems,   setJItems]   = React.useState(()=> jStored?.items || []);
+  const [jMeta,    setJMeta]    = React.useState(()=> ({...DEFAULT_META, ...(jStored?.meta || {})}));
+  const [tab,      setTab]      = React.useState('sb');
+  const [lane,     setLane]     = React.useState('all');
+  const [jPending, setJPending] = React.useState([]);
+  const [showJSync, setShowJSync] = React.useState(false);
+  const admin = isAdminUser(authUser);
+  const onJ = admin && tab==='jseal';
   const [fsIdx, setFsIdx] = React.useState(()=>{
     try { const s=localStorage.getItem(LS_FS_SB); return s!=null?Number(s):FS_DEFAULT_SB; } catch(_){return FS_DEFAULT_SB;}
   });
@@ -1360,6 +1440,12 @@ function App() {
   },[]);
 
   React.useEffect(()=>{ persist({items, meta}); },[items, meta]);
+  React.useEffect(()=>{ try { localStorage.setItem(LS_J, JSON.stringify({items:jItems, meta:jMeta})); } catch(_){} },[jItems, jMeta]);
+  // Same 30-day auto-archive for JSEAL-only asks
+  React.useEffect(()=>{
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-30);
+    setJItems(prev=>prev.map(i=> (i.section==='completed' && !i.pendingMeetingClose && i.completedAt && new Date(i.completedAt)<cutoff) ? {...i, section:'archive'} : i));
+  },[]);
   React.useEffect(()=>{ try{localStorage.setItem('sb_meeting',JSON.stringify(meeting));}catch(_){} },[meeting]);
 
   React.useEffect(()=>{
@@ -1380,6 +1466,9 @@ function App() {
       if (s?.meta) setMeta({...DEFAULT_META, ...s.meta});
       const m = localStorage.getItem('sb_meeting');
       if (m) { try { setMeeting(JSON.parse(m)); } catch(_){} }
+      const j = loadJ();
+      if (j?.items) setJItems(j.items);
+      if (j?.meta) setJMeta({...DEFAULT_META, ...j.meta});
     };
   }, []);
 
@@ -1388,6 +1477,9 @@ function App() {
   const metaRef    = React.useRef(meta);    metaRef.current    = meta;
   const meetingRef = React.useRef(meeting); meetingRef.current = meeting;
   const dirRef     = React.useRef(null);
+  const jItemsRef  = React.useRef(jItems);  jItemsRef.current  = jItems;
+  const jMetaRef   = React.useRef(jMeta);   jMetaRef.current   = jMeta;
+  const adminRef   = React.useRef(admin);   adminRef.current   = admin;
   const hasFS = typeof window.showDirectoryPicker === 'function';
 
   const writeSnap = async h => {
@@ -1397,6 +1489,13 @@ function App() {
       schema:1, savedAt:at, appVersion:APP_VERSION, meta:metaRef.current,
       meeting:{ date:m.date||'', selected:m.selected||[], attendees:m.attendees||[], notes:m.notes||'' }, items:itemsRef.current,
     });
+    // Admin only: full JSEAL view (stakeholder asks plus JSEAL-only asks) for the daily board check.
+    if (adminRef.current) {
+      await writeSnapshotFile(h, {
+        schema:1, savedAt:at, appVersion:APP_VERSION, meta:jMetaRef.current,
+        items:[...itemsRef.current.map(i=>({...i, src:'stakeholder'})), ...jItemsRef.current.map(i=>({...i, src:'jseal'}))],
+      }, 'jseal-latest.json');
+    }
     setSnapAt(at);
   };
   const refreshPending = async h => {
@@ -1404,6 +1503,12 @@ function App() {
     const applied = metaRef.current.appliedUpdateIds || [];
     const fresh = files.filter(f=> f.error || !applied.includes(f.data.updateId || f.name));
     setPending(prev=>[...prev.filter(p=>p.picked), ...fresh]);
+    if (adminRef.current) {
+      const jf = await scanUpdateFiles(h, /^jseal-update-.*\.json$/i);
+      const jApplied = jMetaRef.current.appliedUpdateIds || [];
+      const jFresh = jf.filter(f=> f.error || !jApplied.includes(f.data.updateId || f.name));
+      setJPending(prev=>[...prev.filter(p=>p.picked), ...jFresh]);
+    }
   };
 
   React.useEffect(()=>{
@@ -1421,11 +1526,11 @@ function App() {
     if (!h) return;
     const t = setTimeout(async ()=>{ try { if (await dirPerm(h,false)) await writeSnap(h); } catch(_){} }, 1500);
     return ()=>clearTimeout(t);
-  },[items, meta, meeting, folderName]);
+  },[items, meta, meeting, folderName, jItems, jMeta, admin]);
 
   const openSync = async () => {
     const h = dirRef.current;
-    setShowSync(true);
+    if (onJ) setShowJSync(true); else setShowSync(true);
     if (!h) { setSyncMsg(hasFS ? 'No folder connected yet. Choose the sync folder.' : ''); return; }
     if (!(await dirPerm(h,true))) { setSyncMsg('Folder access was not granted. Click Sync now and choose Allow.'); return; }
     try { await writeSnap(h); await refreshPending(h); setSyncMsg('Snapshot written to '+h.name+'.'); }
@@ -1440,11 +1545,24 @@ function App() {
       setSyncMsg('Folder connected: '+h.name+'. Snapshot written.');
     } catch(e) { if (e.name!=='AbortError') setSyncMsg('Could not connect folder: '+e.message); }
   };
-  const pickUpdateFile = (name, text) => {
+  const pickUpdateFile = (name, text, setP=setPending) => {
     try {
       const data = JSON.parse(text);
-      setPending(p=>[...p.filter(x=>x.name!==name), { name, data, picked:true }]);
-    } catch(e) { setPending(p=>[...p.filter(x=>x.name!==name), { name, error:'Could not read JSON: '+e.message, picked:true }]); }
+      setP(p=>[...p.filter(x=>x.name!==name), { name, data, picked:true }]);
+    } catch(e) { setP(p=>[...p.filter(x=>x.name!==name), { name, error:'Could not read JSON: '+e.message, picked:true }]); }
+  };
+  const applyPendingJ = names => {
+    let it = jItemsRef.current, mt = jMetaRef.current;
+    const done = [];
+    jPending.filter(p=>names.includes(p.name) && !p.error).forEach(p=>{
+      const id = p.data.updateId || p.name;
+      if ((mt.appliedUpdateIds||[]).includes(id)) { done.push(p.name); return; }
+      const r = applyJsealUpdate(it, mt, p.data, id);
+      it = r.items; mt = r.meta; done.push(p.name);
+    });
+    setJItems(it); setJMeta(mt);
+    setJPending(pp=>pp.filter(p=>!done.includes(p.name)));
+    showToast('✓ Applied '+done.length+' JSEAL update'+(done.length===1?'':'s'));
   };
   const applyPending = names => {
     let it = itemsRef.current, mt = metaRef.current;
@@ -1463,18 +1581,52 @@ function App() {
     showToast('✓ Applied '+done.length+' update'+(done.length===1?'':'s'));
   };
 
-  const saveItem = item => {
-    setItems(prev=>{
+  // JSEAL view (v5.0): stakeholder asks are read live from items (same records, same data).
+  // The JSEAL tab keeps its own order (jRank) so dragging there never reorders the Stakeholder board.
+  // JSEAL-only asks live in jItems; their ranks are offset so they sort after the stakeholder asks.
+  const J_OFF = 500;
+  const jView = React.useMemo(()=>[
+    ...items.map(i=>({...i, stackRank:(i.jRank ?? i.stackRank)})),
+    ...jItems.map(i=>({...i, stackRank:(i.stackRank ?? 0) + J_OFF})),
+  ],[items, jItems]);
+  const setJView = upd => {
+    const cur = [...itemsRef.current.map(i=>({...i, stackRank:(i.jRank ?? i.stackRank)})), ...jItemsRef.current.map(i=>({...i, stackRank:(i.stackRank ?? 0) + J_OFF}))];
+    const next = typeof upd==='function' ? upd(cur) : upd;
+    const sbIds = new Set(itemsRef.current.map(i=>i.id));
+    const sbById = Object.fromEntries(itemsRef.current.map(i=>[i.id,i]));
+    const nextSb = [], nextJ = [];
+    next.forEach(n=>{
+      if (sbIds.has(n.id)) { const o = sbById[n.id]; nextSb.push({...n, stackRank:o.stackRank, jRank:n.stackRank}); }
+      else nextJ.push({...n, stackRank:(n.stackRank ?? 0) - J_OFF});
+    });
+    // A stakeholder ask deleted in this tab is deleted from the shared record (same data in both tabs).
+    setItems(nextSb); setJItems(nextJ);
+  };
+  const mkOps = setter => ({
+    save: item => setter(prev=>{
       const exists = prev.find(i=>i.id===item.id);
       if (exists) return prev.map(i=>i.id===item.id?item:i);
       // New item: assign stackRank at end of stack
       const maxRank = stackItems(prev).reduce((m,i)=>Math.max(m,i.stackRank??-1),-1);
       return [...prev, {...item, stackRank:maxRank+1}];
-    });
-  };
-  const deleteItem = id => setItems(p=>p.filter(i=>i.id!==id));
-  const archiveItem = (id, targetSection='archive') => setItems(p=>p.map(i=>i.id===id?{...i,section:targetSection,updatedAt:today()}:i));
+    }),
+    del: id => setter(p=>p.filter(i=>i.id!==id)),
+    arch: (id, targetSection='archive') => setter(p=>p.map(i=>i.id===id?{...i,section:targetSection,updatedAt:today()}:i)),
+  });
+  const ops = mkOps(onJ ? setJView : setItems);
+  const saveItem = ops.save, deleteItem = ops.del, archiveItem = ops.arch;
   const openItem = item => setDrawer(item);
+  const viewItems = onJ ? jView.filter(i=> lane==='all' || laneOf(i)===lane) : items;
+  const viewMeta  = onJ ? { ...jMeta, sinceSummary:{ ...(jMeta.sinceSummary||{}), ...(meta.sinceSummary||{}) } } : meta;
+  const switchTab = t => { setTab(t); setDrawer(null); };
+  // A non-admin (or signed-out) viewer can never sit on the JSEAL tab.
+  React.useEffect(()=>{ if (!admin && tab!=='sb') setTab('sb'); },[admin, tab]);
+  // When admin sign-in lands, pick up any waiting JSEAL update files.
+  React.useEffect(()=>{
+    const h = dirRef.current;
+    if (!admin || !h) return;
+    dirPerm(h,false).then(ok=>{ if (ok) refreshPending(h).catch(()=>{}); });
+  },[admin]);
 
   const checkForUpdate = async () => {
     try {
@@ -1490,10 +1642,12 @@ function App() {
   };
 
   const exportData = () => {
+    // Dev Owner (Jira assignee) stays out of the export unless the admin is signed in.
+    const outItems = admin ? items : items.map(i=>({...i, jira:(i.jira||[]).map(({assignee, ...rest})=>rest)}));
     const payload = {
       _meta: { exportedAt: now(), version: APP_VERSION, itemCount: items.length },
       meta,
-      items,
+      items: outItems,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
     const a = document.createElement('a');
@@ -1547,11 +1701,11 @@ function App() {
   return (
     <>
       <header className="topbar">
-        <span className="topbar-brand">Production Stakeholder Board</span>
+        <span className="topbar-brand">{onJ ? 'JSEAL Current Work' : 'Production Stakeholder Board'}</span>
         <div className="topbar-sep"/>
         <span style={{fontSize:'0.7rem',color:'var(--muted)'}}>Drag to reorder · Open card to edit</span>
         <div className="topbar-right">
-          <button className="btn btn-sm" style={{color:'#a78bfa',borderColor:'rgba(167,139,250,.4)',background:'rgba(167,139,250,.08)'}}
+          {!onJ && <button className="btn btn-sm" style={{color:'#a78bfa',borderColor:'rgba(167,139,250,.4)',background:'rgba(167,139,250,.08)'}}
             onClick={()=>{
               const text = buildSlackCopy(items);
               navigator.clipboard.writeText(text)
@@ -1559,11 +1713,11 @@ function App() {
                 .catch(()=>showToast('Copy failed'));
             }}
             title="Copy priority list formatted for Slack"
-          >📋 Copy for Slack</button>
+          >📋 Copy for Slack</button>}
           <button className="btn btn-sm" style={{color:'#34d399',borderColor:'rgba(52,211,153,.4)',background:'rgba(52,211,153,.08)'}}
             onClick={openSync}
             title="Write board snapshot to the OneDrive sync folder and read update files"
-          >📁 Update {pending.length>0 && <span className="sync-badge">{pending.length}</span>}</button>
+          >📁 Update {(onJ ? jPending.length : pending.length)>0 && <span className="sync-badge">{onJ ? jPending.length : pending.length}</span>}</button>
           <div className="topbar-sep"/>
           {authUser ? (
             <span style={{display:'flex',alignItems:'center',gap:8}}>
@@ -1614,27 +1768,44 @@ function App() {
         </div>
       )}
 
+      {admin && (
+        <div className="tabbar">
+          <button className={'tab'+(!onJ?' on':'')} onClick={()=>switchTab('sb')}>Stakeholder Board</button>
+          <button className={'tab'+(onJ?' on':'')} onClick={()=>switchTab('jseal')}>JSEAL Current Work</button>
+        </div>
+      )}
+
       <div className="page">
-        <BoardSummary meta={meta}/>
+        <BoardSummary meta={onJ ? jMeta : meta}/>
+        {onJ && (
+          <div className="lanebar">
+            <span className="section-label">Lane</span>
+            {[['all','All'],['sword','Sword'],['shield','Shield']].map(([k,l])=>(
+              <button key={k} className={'lane-chip'+(lane===k?' on':'')} onClick={()=>setLane(k)}>{l}</button>
+            ))}
+          </div>
+        )}
         <div className="section-head" style={{marginBottom:10}}>
           <span className="section-label">Priority Stack</span>
           <div className="section-rule"/>
         </div>
-        <PriorityStack items={items} setItems={setItems} onOpen={openItem}/>
+        <PriorityStack items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem}/>
 
         <div className="section-head" style={{marginBottom:10}}>
           <span className="section-label">Active Buckets</span>
           <div className="section-rule"/>
         </div>
-        <BucketCols items={items} setItems={setItems} onOpen={openItem} meta={meta}/>
+        <BucketCols items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} meta={viewMeta}/>
 
-        <CompletedSection items={items} onOpen={openItem}/>
+        <CompletedSection items={viewItems} onOpen={openItem}/>
       </div>
 
       {drawer && (
         <ItemDrawer
           item={drawer}
-          meta={meta}
+          meta={viewMeta}
+          admin={admin}
+          showLane={onJ}
           onClose={()=>setDrawer(null)}
           onSave={saveItem}
           onDelete={deleteItem}
@@ -1642,13 +1813,25 @@ function App() {
         />
       )}
 
-      <MeetingPanel
-        meeting={meeting}
-        setMeeting={setMeeting}
-        onMeetingClose={handleMeetingClose}
-      />
+      {!onJ && (
+        <MeetingPanel
+          meeting={meeting}
+          setMeeting={setMeeting}
+          onMeetingClose={handleMeetingClose}
+        />
+      )}
 
-      {showSync && (
+      {showJSync && onJ && (
+        <SyncModal
+          title="JSEAL update from folder"
+          folderName={folderName} hasFS={hasFS} snapAt={snapAt} msg={syncMsg}
+          pending={jPending} items={jItems} meta={jMeta} applyFn={applyJsealUpdate}
+          onChoose={chooseFolder} onNow={openSync} onApply={applyPendingJ}
+          onPickFile={(n,t)=>pickUpdateFile(n,t,setJPending)} onClose={()=>setShowJSync(false)}
+        />
+      )}
+
+      {showSync && !onJ && (
         <SyncModal
           folderName={folderName} hasFS={hasFS} snapAt={snapAt} msg={syncMsg}
           pending={pending} items={items} meta={meta}

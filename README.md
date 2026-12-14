@@ -62,6 +62,7 @@ Stakeholder priority tracker with cloud sync via Firebase Auth + Firestore.
 
 | Version | Changes |
 |---------|---------|
+| v5.0 | Admin-only "JSEAL Current Work" tab (signed in as an `ADMIN_UIDS` account). Same priority stack, buckets, drawer and Update flow. Stakeholder asks are read live from the Stakeholder store, so both tabs show identical data; JSEAL-only asks live in `sb_jseal`. Sword/Shield lane filter. Jira cards show a status pill and Dev Owner (Jira assignee). Jira links, Dev Owner and epic links are hidden from signed-out and non-admin viewers, and Dev Owner is left out of Export for them. New files in the sync folder: `jseal-latest.json` (out) and `jseal-update-*.json` (in, can carry `newItems`). Versions 4.3 and 4.4 are not listed here. |
 | v4.2 | Update from folder: saved folder path box with Copy path button (paste into the folder dialog's address bar); note that the dialog hides files |
 | v4.1 | Jira cards per ask with TO-DO tag, overall and per-card progress bars, card totals; Update from folder (snapshot out, update files in); since-last-meeting text; Copy for Slack shows progress; meeting state lifted so cloud sync reloads it; service worker serves page loads network-first; stray script tag removed; docs corrected |
 | v4.0 | Extend font size steps — add 135%, 146%, 158% |

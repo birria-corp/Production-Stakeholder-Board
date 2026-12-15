@@ -386,7 +386,7 @@ const plural = (n,w) => n+' '+w+(n===1?'':'s');
 // Overall progress for one board item. Equal weight per counted card (spikes + features).
 // Cancelled cards are excluded. null = no spike linked (TO-DO). scoping = spike(s) but no feature cards yet.
 const progressOf = it => {
-  const cards   = (it.jira||[]).filter(c=>!c.cancelled);
+  const cards   = (it.jira||[]).filter(c=>!c.cancelled && !c.subtask);
   const spikes  = cards.filter(c=>c.type==='spike');
   const feats   = cards.filter(c=>c.type!=='spike');
   if (!spikes.length) return null;
@@ -453,7 +453,7 @@ const applyUpdate = (items, meta, upd, updId) => {
         key:c.key, url:c.url||jiraUrl(c.key), summary:c.summary||(old?old.summary:''),
         type:c.type==='spike'?'spike':'feature', parentKey:c.parentKey||null,
         stage: STAGE_MAP[c.stage] ? c.stage : 'to-do',
-        statusRaw:c.statusRaw||'', blocked:!!c.blocked, cancelled:!!c.cancelled, updatedAt:stamp,
+        statusRaw:c.statusRaw||'', blocked:!!c.blocked, cancelled:!!c.cancelled, subtask:!!c.subtask, updatedAt:stamp,
         // Dev Owner = Jira assignee (v5.0). Absent in the file = keep what the board has.
         assignee: typeof c.assignee==='string' ? c.assignee : (old ? (old.assignee||'') : ''),
       };
@@ -463,7 +463,7 @@ const applyUpdate = (items, meta, upd, updId) => {
         jira.push(card);
         cardChanges.push((card.type==='spike'?'+ spike ':'+ ')+card.key+' ('+STAGE_MAP[card.stage].label+(card.blocked?', Blocked':'')+')');
       } else {
-        const diff = old.stage!==card.stage || !!old.blocked!==card.blocked || !!old.cancelled!==card.cancelled || (old.parentKey||null)!==card.parentKey;
+        const diff = old.stage!==card.stage || !!old.blocked!==card.blocked || !!old.cancelled!==card.cancelled || !!old.subtask!==card.subtask || (old.parentKey||null)!==card.parentKey;
         jira[idx] = { ...old, ...card };
         if (diff) cardChanges.push(card.key+': '+STAGE_MAP[old.stage].label+' -> '+STAGE_MAP[card.stage].label+(card.blocked?' (Blocked)':'')+(card.cancelled?' (Cancelled)':''));
       }
@@ -510,7 +510,7 @@ const applyJsealUpdate = (jItems, jMeta, upd, updId) => {
       key:c.key, url:c.url||jiraUrl(c.key), summary:c.summary||'',
       type:c.type==='spike'?'spike':'feature', parentKey:c.parentKey||null,
       stage: STAGE_MAP[c.stage] ? c.stage : 'to-do', statusRaw:c.statusRaw||'',
-      blocked:!!c.blocked, cancelled:!!c.cancelled, assignee:typeof c.assignee==='string'?c.assignee:'', updatedAt:upd.generatedAt||today(),
+      blocked:!!c.blocked, cancelled:!!c.cancelled, subtask:!!c.subtask, assignee:typeof c.assignee==='string'?c.assignee:'', updatedAt:upd.generatedAt||today(),
     }));
     const base = blankItem(ACTIVE_SECTIONS.find(s=>s.key===n.section) ? n.section : 'newstuff');
     fresh.push({ ...base, id:n.id, title:String(n.title), summary:n.summary||'',
@@ -691,7 +691,8 @@ function ItemProgress({item, full}) {
 function JiraSection({f, set, admin}) {
   // v5.0: Jira links and Dev Owner are admin-only. Others see the ask-level bar and card count only.
   if (!admin) return null;
-  const cards = f.jira||[];
+  const allCards = f.jira||[];
+  const cards = allCards.filter(c=>!c.subtask);
   const [key, setKey]   = React.useState('');
   const [type, setType] = React.useState(cards.some(c=>c.type==='spike') ? 'feature' : 'spike');
   const spikes  = cards.filter(c=>c.type==='spike');
@@ -701,8 +702,8 @@ function JiraSection({f, set, admin}) {
   const add = () => {
     const k = parseJiraKey(key);
     if (!k) return;
-    if (!cards.some(c=>c.key===k)) {
-      set('jira',[...cards,{
+    if (!allCards.some(c=>c.key===k)) {
+      set('jira',[...allCards,{
         key:k, url:jiraUrl(k), summary:'', type,
         parentKey: type==='feature' && spikes[0] ? spikes[0].key : null,
         stage:'to-do', statusRaw:'Added manually', blocked:false, cancelled:false, assignee:'', updatedAt:today(),
@@ -710,8 +711,8 @@ function JiraSection({f, set, admin}) {
     }
     setKey('');
   };
-  const upd = (k,patch) => set('jira', cards.map(c=>c.key===k?{...c,...patch}:c));
-  const del = k => set('jira', cards.filter(c=>c.key!==k));
+  const upd = (k,patch) => set('jira', allCards.map(c=>c.key===k?{...c,...patch}:c));
+  const del = k => set('jira', allCards.filter(c=>c.key!==k));
 
   const row = (c, indent) => (
     <div className="jrow" key={c.key} style={{marginLeft:indent?16:0, opacity:c.cancelled?0.5:1}}>

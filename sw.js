@@ -1,4 +1,4 @@
-const CACHE_VERSION = '5.2';
+const CACHE_VERSION = '5.3';
 const CACHE_NAME = `psb-v${CACHE_VERSION}`;
 const NETWORK_FIRST = ['/index.html', '/version.json'];
 self.addEventListener('install', e => { self.skipWaiting(); });

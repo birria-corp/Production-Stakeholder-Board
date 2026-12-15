@@ -326,7 +326,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
 <script type="text/babel">
 
 // ── VERSION ───────────────────────────────────────────────────────────────
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.2';
 
 // Admin gate (v5.0). Same pattern as Truthsayer: the UID list hides admin-only UI.
 // Hiding is cosmetic; Firestore rules on users/{uid} keep the data private to its owner.
@@ -907,8 +907,15 @@ function ItemDrawer({item, meta, admin, showLane, onClose, onSave, onDelete, onA
 }
 
 // ── PRIORITY STACK ────────────────────────────────────────────────────────
-function PriorityStack({items, setItems, onOpen, showLane}) {
-  const stack = React.useMemo(()=>stackItems(items).sort((a,b)=>(a.stackRank??999)-(b.stackRank??999)),[items]);
+function PriorityStack({items, setItems, onOpen, showLane, byProgress}) {
+  // byProgress (v5.2, JSEAL tab): order by completion percent, highest first. Scoping (no percent) last. Ties by title.
+  const stack = React.useMemo(()=>stackItems(items).sort(byProgress
+    ? (a,b)=>{
+        const pa = progressOf(a), pb = progressOf(b);
+        const va = pa && pa.pct!=null ? pa.pct : -1, vb = pb && pb.pct!=null ? pb.pct : -1;
+        return (vb-va) || (a.title||'').localeCompare(b.title||'');
+      }
+    : (a,b)=>(a.stackRank??999)-(b.stackRank??999)),[items, byProgress]);
   const [dragId, setDragId]       = React.useState(null);
   const [dropTarget, setDropTarget] = React.useState(null); // {id, pos:'above'|'below'}
   const [newTitle, setNewTitle]   = React.useState('');
@@ -956,7 +963,7 @@ function PriorityStack({items, setItems, onOpen, showLane}) {
   return (
     <div className="pstack">
       <div className="pstack-head">
-        <span className="pstack-title">Priority Stack</span>
+        <span className="pstack-title">{byProgress ? 'Progress Stack' : 'Priority Stack'}</span>
         <span className="pstack-count">{stack.length} items</span>
         <button className="btn btn-sm btn-primary" onClick={()=>setShowAdd(s=>!s)}>＋ New Ask</button>
       </div>
@@ -981,13 +988,13 @@ function PriorityStack({items, setItems, onOpen, showLane}) {
               (dt&&dropTarget.pos==='above'?' drag-above':'')+
               (dt&&dropTarget.pos==='below'?' drag-below':'')
             }
-            draggable
-            onDragStart={e=>handleDragStart(e,item.id)}
+            draggable={!byProgress}
+            onDragStart={e=>{ if (byProgress) { e.preventDefault(); return; } handleDragStart(e,item.id); }}
             onDragOver={e=>handleDragOver(e,item.id)}
             onDrop={e=>handleDrop(e,item.id)}
             onDragEnd={handleDragEnd}
           >
-            <div className="prow-handle" title="Drag to reorder">⠿</div>
+            <div className="prow-handle" title={byProgress ? 'Ordered by progress' : 'Drag to reorder'} style={byProgress?{visibility:'hidden'}:undefined}>⠿</div>
             <div className="prow-num">{idx+1}</div>
             <div className="prow-bar" style={{background:sec.dot||'transparent'}}/>
             <div className="prow-body" onClick={()=>onOpen(item)} style={{cursor:'pointer'}}>
@@ -1792,16 +1799,18 @@ function App() {
           </div>
         )}
         <div className="section-head" style={{marginBottom:10}}>
-          <span className="section-label">Priority Stack</span>
+          <span className="section-label">{onJ ? 'Progress Stack' : 'Priority Stack'}</span>
           <div className="section-rule"/>
         </div>
-        <PriorityStack items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} showLane={onJ}/>
+        <PriorityStack items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} showLane={onJ} byProgress={onJ}/>
 
+        {!onJ && (<>
         <div className="section-head" style={{marginBottom:10}}>
           <span className="section-label">Active Buckets</span>
           <div className="section-rule"/>
         </div>
         <BucketCols items={viewItems} setItems={onJ ? setJView : setItems} onOpen={openItem} meta={viewMeta} showLane={onJ}/>
+        </>)}
 
         <CompletedSection items={viewItems} onOpen={openItem}/>
       </div>

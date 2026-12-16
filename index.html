@@ -473,11 +473,19 @@ const applyUpdate = (items, meta, upd, updId) => {
     const { out:metaOut, bad:metaBad } = cleanItemMeta(u);
     const showD = d => d || '(blank)';
     const fields = [];
+    // Bucket move (v5.1): only to a known bucket, never to archive
+    let secPatch = {};
+    if (u.section && u.section !== it.section && SEC_MAP[u.section] && u.section !== 'archive') {
+      secPatch = { section:u.section };
+      if (u.section === 'completed') { secPatch.completedAt = today(); secPatch.pendingMeetingClose = true; }
+      else if (it.section === 'completed') { secPatch.completedAt = ''; secPatch.pendingMeetingClose = false; }
+      fields.push('Bucket: '+(SEC_MAP[it.section]||{label:it.section}).label+' -> '+SEC_MAP[u.section].label+(u.sectionReason?' ('+u.sectionReason+')':''));
+    }
     if ('priority' in metaOut && metaOut.priority !== it.priority) fields.push('Priority: '+it.priority+' -> '+metaOut.priority);
     if ('dueDate' in metaOut && metaOut.dueDate !== (it.dueDate||'')) fields.push('Due: '+showD(it.dueDate)+' -> '+showD(metaOut.dueDate));
     if ('tags' in metaOut && metaOut.tags.join(', ') !== (it.tags||[]).join(', ')) fields.push('Tags: '+((it.tags||[]).join(', ')||'(none)')+' -> '+(metaOut.tags.join(', ')||'(none)'));
     metaBad.forEach(b=>fields.push('Skipped: '+b));
-    const next = { ...it, ...metaOut, jira, epicKey:u.epicKey||it.epicKey||'', log, updatedAt:today() };
+    const next = { ...it, ...metaOut, ...secPatch, jira, epicKey:u.epicKey||it.epicKey||'', log, updatedAt:today() };
     const after = progressOf(next);
     report.perItem.push({ id:it.id, title:it.title, before:pctText(before), after:pctText(after), total:after?cardTotalText(after):'', cards:cardChanges, fields, since:!!u.sinceSummary });
     return next;
